@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { Brand } from '../components/common/UI';
+import { AmanVoteLogo } from '../components/AmanVoteLogo';
 import { home, useAuth } from '../hooks/useAuth';
 import { demoMode } from '../services/platform';
 
@@ -150,6 +151,7 @@ export function DashboardLayout() {
       <div className="workspace">
         <header className="topbar">
           <div className="topbar-context">
+            <AmanVoteLogo size="sm" showText={false} />
             <button
               className="icon-button mobile-only"
               onClick={() => setOpen(true)}
@@ -196,7 +198,9 @@ export function DashboardLayout() {
           <Outlet />
         </main>
         <footer className="workspace-footer">
-          <span>Aman Vote © {new Date().getFullYear()}</span>
+          <span>
+            <AmanVoteLogo size="sm" variant="light" /> © {new Date().getFullYear()}
+          </span>
           <span>
             <ShieldCheck size={15} /> صوتك أمانة، وخصوصيتك حق.
           </span>

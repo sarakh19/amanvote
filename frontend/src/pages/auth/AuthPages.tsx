@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, LockKeyhole } from 'lucide-react';
 import { Brand, Field, Notice, PasswordInput } from '../../components/common/UI';
+import { AmanVoteLogo } from '../../components/AmanVoteLogo';
 import { Button } from '../../components/common/Button';
 import { home, useAuth } from '../../hooks/useAuth';
 import { demoMode, message, PlatformError, request } from '../../services/platform';
@@ -45,7 +46,7 @@ export function LoginPage() {
   return (
     <main className="auth-scene">
       <div className="auth-card">
-        <Brand />
+        <Brand size="lg" />
         {auth.sessionMessage && <Notice error>{auth.sessionMessage}</Notice>}
         <div className="auth-intro">
           <span className="eyebrow">أهلًا بعودتك</span>
@@ -77,6 +78,9 @@ export function LoginPage() {
           العودة للرئيسية
         </Link>
       </div>
+      <div className="amanvote-auth-scene">
+        <AmanVoteLogo size="lg" />
+      </div>
       <div className="auth-caption">
         <LockKeyhole />
         <span>صوتك أمانة، وخصوصيتك حق.</span>
@@ -102,6 +106,7 @@ export function OtpPage() {
     return (
       <main className="auth-scene">
         <div className="auth-card">
+          <Brand size="lg" />
           <Notice>ابدأ بتسجيل الدخول للحصول على رمز تحقق جديد.</Notice>
           <Link to="/login">تسجيل الدخول</Link>
         </div>
@@ -157,7 +162,7 @@ export function OtpPage() {
   return (
     <main className="auth-scene">
       <div className="auth-card">
-        <Brand />
+        <Brand size="lg" />
         <div className="auth-intro">
           <h1>تحقق من هاتفك</h1>
           <p>
@@ -206,6 +211,9 @@ export function OtpPage() {
         <Link to="/login" className="text-button">
           <ArrowRight size={18} /> العودة لتسجيل الدخول
         </Link>
+      </div>
+      <div className="amanvote-auth-scene">
+        <AmanVoteLogo size="lg" />
       </div>
     </main>
   );

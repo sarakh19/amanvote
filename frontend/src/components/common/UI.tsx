@@ -1,15 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode, type InputHTMLAttributes } from 'react';
 import { AlertCircle, Check, Eye, EyeOff, ShieldCheck, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { AmanVoteLogo, type AmanVoteLogoProps } from '../AmanVoteLogo';
 
-export function Brand() {
+export function Brand({ size = 'sm', variant = 'default', showText = true }: AmanVoteLogoProps) {
   return (
-    <Link className="brand" to="/" aria-label="Aman Vote الرئيسية" dir="ltr">
-      <ShieldCheck size={34} />
-      <span lang="en">
-        man <span>Vote</span>
-        <small>صوتك أمانة</small>
-      </span>
+    <Link className="amanvote-brand-link" to="/" aria-label="AmanVote الرئيسية" dir="ltr">
+      <AmanVoteLogo size={size} variant={variant} showText={showText} />
     </Link>
   );
 }

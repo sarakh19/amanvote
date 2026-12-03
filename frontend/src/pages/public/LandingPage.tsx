@@ -1,6 +1,7 @@
 import { Check, ShieldCheck, Users, Vote } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Brand } from '../../components/common/UI';
+import { AmanVoteLogo } from '../../components/AmanVoteLogo';
 
 export function LandingPage() {
   return (
@@ -19,6 +20,7 @@ export function LandingPage() {
       <main>
         <section className="public-hero">
           <div>
+            <AmanVoteLogo size="lg" />
             <span className="eyebrow">مشاركة أسهل. إدارة أوضح.</span>
             <h1>أمان فوت</h1>
             <h2>
@@ -113,9 +115,9 @@ export function LandingPage() {
         </section>
       </main>
       <footer className="public-footer">
-        <Brand />
+        <Brand variant="light" />
         <span>إدارة انتخابات المؤسسات</span>
-        <span>Aman Vote © {new Date().getFullYear()}</span>
+        <span>© {new Date().getFullYear()}</span>
       </footer>
     </div>
   );
