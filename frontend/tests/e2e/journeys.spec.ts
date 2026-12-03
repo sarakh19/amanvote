@@ -5,7 +5,8 @@ test('mobile navigation supports keyboard focus and font enlargement', async ({ 
   await login(page, 'admin');
   await expect(page.getByRole('heading', { name: 'نظرة عامة', exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole('link', { name: 'إدارة الانتخابات', exact: true })).not.toBeVisible();
+  await expect(page.locator('aside')).toHaveAttribute('inert', '');
+  await expect(page.locator('aside')).not.toBeInViewport();
   const menu = page.getByRole('button', { name: 'فتح القائمة' });
   await menu.click();
   await expect(page.getByRole('dialog', { name: 'قائمة مساحة العمل' })).toBeVisible();

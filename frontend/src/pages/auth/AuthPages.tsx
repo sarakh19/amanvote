@@ -17,6 +17,8 @@ export function LoginPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
+    auth.logout();
+    challenge = null;
     const data = new FormData(event.currentTarget);
     setError('');
     setBusy(true);
@@ -44,6 +46,7 @@ export function LoginPage() {
     <main className="auth-scene">
       <div className="auth-card">
         <Brand />
+        {auth.sessionMessage && <Notice error>{auth.sessionMessage}</Notice>}
         <div className="auth-intro">
           <span className="eyebrow">أهلًا بعودتك</span>
           <h1>صوتك يبدأ من هنا.</h1>

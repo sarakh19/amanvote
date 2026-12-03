@@ -23,7 +23,7 @@ platformClient.interceptors.response.use(
       const body = error.response.data.error;
       if (body.code === 'UNAUTHORIZED' || body.code === 'ORGANIZATION_SUSPENDED') {
         setAuthToken(null);
-        window.dispatchEvent(new Event('amanvote:logout'));
+        window.dispatchEvent(new CustomEvent('amanvote:logout', { detail: body.code }));
       }
       return Promise.reject(new PlatformError(body.code, body.message, body.details));
     }

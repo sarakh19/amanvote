@@ -4,7 +4,8 @@ export const AuthContext = createContext<{
   user: AuthUser | null;
   login: (value: AuthTokenData) => void;
   logout: () => void;
-}>({ user: null, login: () => {}, logout: () => {} });
+  sessionMessage: string;
+}>({ user: null, login: () => {}, logout: () => {}, sessionMessage: '' });
 export function useAuth() {
   return useContext(AuthContext);
 }

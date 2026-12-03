@@ -6,21 +6,33 @@ import { setAuthToken } from '../services/apiClient';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [sessionMessage, setSessionMessage] = useState('');
   function logout() {
     setAuthToken(null);
     setUser(null);
+    setSessionMessage('');
   }
   useEffect(() => {
-    window.addEventListener('amanvote:logout', logout);
-    return () => window.removeEventListener('amanvote:logout', logout);
+    function expired(event: Event) {
+      logout();
+      setSessionMessage(
+        (event as CustomEvent).detail === 'ORGANIZATION_SUSPENDED'
+          ? 'تم إيقاف المؤسسة. تواصل مع الجهة المسؤولة عن المنصة.'
+          : 'انتهت جلسة الدخول. سجّل الدخول مجددًا للمتابعة.',
+      );
+    }
+    window.addEventListener('amanvote:logout', expired);
+    return () => window.removeEventListener('amanvote:logout', expired);
   }, []);
   return (
     <AuthContext.Provider
       value={{
         user,
+        sessionMessage,
         login: (value) => {
           setAuthToken(value.token);
           setUser(value.user);
+          setSessionMessage('');
         },
         logout,
       }}
