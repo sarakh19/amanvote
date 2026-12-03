@@ -1,3 +1,4 @@
+import { ar } from '../i18n/ar';
 // Convert wall-clock time in the selected IANA zone to UTC without depending on the computer zone.
 export function zonedToUtc(value: string, timezone: string): string {
   const desired = new Date(`${value}:00Z`).getTime();
@@ -27,7 +28,7 @@ export function zonedToUtc(value: string, timezone: string): string {
     instant += desired - represented;
   }
   if (localTime(new Date(instant).toISOString(), timezone) !== value)
-    throw new Error('هذا الوقت غير متاح في المنطقة الزمنية المختارة.');
+    throw new Error(ar.thisTimeIsNotAvailableInThe);
   return new Date(instant).toISOString();
 }
 export function localTime(value: string, timezone: string) {

@@ -1,3 +1,5 @@
+import { formatNumber, localizeText, localizeError } from '../../i18n/I18nContext';
+import { useI18n, translate as t } from '../../i18n/I18nContext';
 import { zonedToUtc, localTime } from '../../utils/electionTime';
 import { date, useResource } from '../../hooks/resources';
 import { useRef, useState, type FormEvent } from 'react';
@@ -52,15 +54,16 @@ function useElections() {
   };
 }
 function ElectionSelect({ state }: { state: ReturnType<typeof useElections> }) {
+  const { t } = useI18n();
   return (
     <div className="election-selector">
-      <label htmlFor="election-select">الانتخابات الحالية</label>
+      <label htmlFor="election-select">{t('currentElections')}</label>
       <select
         id="election-select"
         value={state.selected?.id ?? ''}
         onChange={(event) => state.choose(event.target.value)}
       >
-        {!state.selected && <option value="">لا توجد انتخابات</option>}
+        {!state.selected && <option value="">{t('noElections')}</option>}
         {state.elections.map((election) => (
           <option key={election.id} value={election.id}>
             {election.title}
@@ -72,6 +75,7 @@ function ElectionSelect({ state }: { state: ReturnType<typeof useElections> }) {
   );
 }
 export function AdminOverview() {
+  const { t } = useI18n();
   const elections = useElections();
   const id = elections.selected?.id;
   const resource = useResource(
@@ -90,28 +94,28 @@ export function AdminOverview() {
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">لوحة تحكم المؤسسة</span>
-          <h1>نظرة عامة</h1>
-          <p>كل ما تحتاجه لمتابعة انتخابات مؤسستك، في مكان واحد.</p>
+          <span className="eyebrow">{t('organizationDashboard')}</span>
+          <h1>{t('overview')}</h1>
+          <p>{t('everythingYouNeedToMonitorYourOrganization')}</p>
         </div>
         <Link className="action" to="/admin/elections">
-          <Plus size={19} /> إنشاء انتخابات
+          <Plus size={19} /> {t('createElection')}
         </Link>
       </div>
       <ResourceState {...elections} />
       <ElectionSelect state={elections} />
       <ResourceState {...resource} />
       {!elections.loading && !elections.error && !id && (
-        <Empty>ابدأ بإنشاء انتخابات جديدة لمؤسستك.</Empty>
+        <Empty>{t('startByCreatingANewElectionFor')}</Empty>
       )}
       {data && (
         <>
           <div className="stats-grid">
             {[
-              [Users, 'الناخبون المؤهلون', data.stats.eligibleVoters],
-              [CheckCheck, 'أدلوا بأصواتهم', data.stats.votedCount],
-              [Clock3, 'لم يصوّتوا بعد', data.stats.notVotedCount],
-              [BarChart3, 'نسبة المشاركة', `${data.stats.participationRate}%`],
+              [Users, t('eligibleVoters'), data.stats.eligibleVoters],
+              [CheckCheck, t('haveVoted'), data.stats.votedCount],
+              [Clock3, t('haveNotVotedYet'), data.stats.notVotedCount],
+              [BarChart3, t('participationRate'), `${formatNumber(data.stats.participationRate)}%`],
             ].map(([Icon, label, value], index) => {
               const Symbol = Icon as typeof Users;
               return (
@@ -120,8 +124,8 @@ export function AdminOverview() {
                     <Symbol size={22} />
                   </span>
                   <small>{String(label)}</small>
-                  <strong>{String(value)}</strong>
-                  <span className="stat-caption">للاقتخابات المحددة</span>
+                  <strong>{typeof value === 'number' ? formatNumber(value) : String(value)}</strong>
+                  <span className="stat-caption">{t('forTheSelectedElection')}</span>
                 </article>
               );
             })}
@@ -129,8 +133,8 @@ export function AdminOverview() {
           <div className="overview-grid">
             <section className="panel">
               <div className="panel-heading">
-                <h2>مشاركة الناخبين</h2>
-                <span className="muted">مشاركة إجمالية</span>
+                <h2>{t('voterParticipation')}</h2>
+                <span className="muted">{t('aggregateParticipation')}</span>
               </div>
               <div className="participation-body">
                 <div
@@ -139,47 +143,46 @@ export function AdminOverview() {
                     background: `conic-gradient(#6A3FD1 ${data.stats.participationRate}%, #EDE6FC 0)`,
                   }}
                   role="img"
-                  aria-label={`نسبة المشاركة ${data.stats.participationRate}%`}
+                  aria-label={t('participationRate0', { 0: data.stats.participationRate })}
                 >
                   <div>
-                    <strong>{data.stats.participationRate}%</strong>
-                    <small>نسبة المشاركة</small>
+                    <strong>{formatNumber(data.stats.participationRate)}%</strong>
+                    <small>{t('participationRate')}</small>
                   </div>
                 </div>
                 <div className="legend">
                   <p>
-                    <i /> صوّتوا <strong>{data.stats.votedCount}</strong>
+                    <i /> {t('voted')} <strong>{formatNumber(data.stats.votedCount)}</strong>
                   </p>
                   <p>
-                    <i className="light" /> لم يصوّتوا <strong>{data.stats.notVotedCount}</strong>
+                    <i className="light" /> {t('notVoted')}{' '}
+                    <strong>{formatNumber(data.stats.notVotedCount)}</strong>
                   </p>
-                  <Notice>
-                    تُعرض المشاركة فقط. تبقى نتائج المرشحين محجوبة حتى انتهاء الانتخابات.
-                  </Notice>
+                  <Notice>{t('onlyParticipationIsShownCandidateResultsRemain')}</Notice>
                 </div>
               </div>
             </section>
             <section className="panel election-summary">
-              <h2>ملخص الانتخابات</h2>
+              <h2>{t('electionSummary')}</h2>
               {data.election && (
                 <>
                   <h3>{data.election.title}</h3>
                   <StatusBadge status={data.election.status} />
                   <dl>
                     <div>
-                      <dt>البداية</dt>
+                      <dt>{t('start2')}</dt>
                       <dd>{date(data.election.startAt, data.election.timezone)}</dd>
                     </div>
                     <div>
-                      <dt>النهاية</dt>
+                      <dt>{t('end2')}</dt>
                       <dd>{date(data.election.endAt, data.election.timezone)}</dd>
                     </div>
                     <div>
-                      <dt>عدد المرشحين</dt>
-                      <dd>{data.stats.candidateCount}</dd>
+                      <dt>{t('candidateCount')}</dt>
+                      <dd>{formatNumber(data.stats.candidateCount)}</dd>
                     </div>
                     <div>
-                      <dt>المنطقة الزمنية</dt>
+                      <dt>{t('timeZone')}</dt>
                       <dd>
                         <bdi>{data.election.timezone}</bdi>
                       </dd>
@@ -188,7 +191,7 @@ export function AdminOverview() {
                   {data.election.status !== 'CLOSED' && (
                     <div className="countdown-box">
                       <small>
-                        {data.election.status === 'UPCOMING' ? 'تبدأ بعد' : 'الوقت المتبقي'}
+                        {data.election.status === 'UPCOMING' ? t('startsIn') : t('timeRemaining')}
                       </small>
                       <Countdown
                         until={
@@ -204,16 +207,16 @@ export function AdminOverview() {
             </section>
           </div>
           <section className="panel quick-actions">
-            <h2>إجراءات سريعة</h2>
+            <h2>{t('quickActions')}</h2>
             <div>
               <Link to={`/admin/candidates?electionId=${id}`}>
-                <Users /> إدارة المرشحين
+                <Users /> {t('manageCandidates')}
               </Link>
               <Link to={`/admin/voters?electionId=${id}`}>
-                <Upload /> استيراد الناخبين
+                <Upload /> {t('importVoters')}
               </Link>
               <Link to={`/admin/results?electionId=${id}`}>
-                <BarChart3 /> النتائج والتقارير
+                <BarChart3 /> {t('resultsAndReports')}
               </Link>
             </div>
           </section>
@@ -223,6 +226,7 @@ export function AdminOverview() {
   );
 }
 export function ElectionsPage() {
+  const { t } = useI18n();
   const resource = useElections();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('ALL');
@@ -234,28 +238,28 @@ export function ElectionsPage() {
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">تنظيم وإدارة</span>
-          <h1>إدارة الانتخابات</h1>
-          <p>انتخابات مستقلة، وتجربة إدارة موحدة.</p>
+          <span className="eyebrow">{t('organizationAndManagement')}</span>
+          <h1>{t('manageElections')}</h1>
+          <p>{t('independentElectionsOneConsistentManagementExperience')}</p>
         </div>
         <Button onClick={() => setEditing('new')}>
-          <Plus size={20} /> إنشاء انتخابات
+          <Plus size={20} /> {t('createElection')}
         </Button>
       </div>
       <div className="toolbar">
         <Field
-          label="البحث عن انتخابات"
-          placeholder="اسم الانتخابات…"
+          label={t('searchElections')}
+          placeholder={t('electionName')}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
         <label className="field">
-          الحالة
+          {t('status')}
           <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-            <option value="ALL">جميع الحالات</option>
-            <option value="UPCOMING">قادمة</option>
-            <option value="ACTIVE">جارية</option>
-            <option value="CLOSED">منتهية</option>
+            <option value="ALL">{t('allStatuses')}</option>
+            <option value="UPCOMING">{t('upcoming')}</option>
+            <option value="ACTIVE">{t('active')}</option>
+            <option value="CLOSED">{t('closed')}</option>
           </select>
         </label>
       </div>
@@ -270,28 +274,28 @@ export function ElectionsPage() {
               <StatusBadge status={election.status} />
             </div>
             <h2>{election.title}</h2>
-            <p>البداية: {date(election.startAt, election.timezone)}</p>
-            <p>النهاية: {date(election.endAt, election.timezone)}</p>
+            <p>{t('startsAt', { date: date(election.startAt, election.timezone) })}</p>
+            <p>{t('endsAt', { date: date(election.endAt, election.timezone) })}</p>
             <small>{election.timezone}</small>
             <div className="election-card-bottom">
               <Link className="action outline" to={`/admin/candidates?electionId=${election.id}`}>
-                إدارة الانتخابات
+                {t('manageElections')}
               </Link>
               <button
                 className="text-button"
                 disabled={election.status !== 'UPCOMING'}
                 onClick={() => setEditing(election)}
               >
-                تعديل البيانات
+                {t('editDetails')}
               </button>
               {election.status !== 'UPCOMING' && (
-                <small>تجمّدت المواعيد والمرشحون والأهلية عند البدء.</small>
+                <small>{t('schedulesCandidatesAndEligibilityWereFrozenWhen')}</small>
               )}
             </div>
           </article>
         ))}
       </div>
-      {resource.data && list.length === 0 && <Empty>لا توجد انتخابات تطابق البحث.</Empty>}
+      {resource.data && list.length === 0 && <Empty>{t('noElectionsMatchYourSearch')}</Empty>}
       {editing && (
         <ElectionForm
           election={editing === 'new' ? undefined : editing}
@@ -314,6 +318,7 @@ function ElectionForm({
   close: () => void;
   saved: () => void;
 }) {
+  const { t } = useI18n();
   const [timezone, setTimezone] = useState(election?.timezone ?? 'Asia/Riyadh');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -325,7 +330,7 @@ function ElectionForm({
       const startAt = zonedToUtc(String(form.get('startAt')), timezone);
       const endAt = zonedToUtc(String(form.get('endAt')), timezone);
       if (endAt <= startAt || Date.parse(startAt) <= Date.now()) {
-        setError('يجب أن تكون البداية في المستقبل والنهاية بعد البداية.');
+        setError(t('theStartMustBeInTheFuture'));
         return;
       }
       setBusy(true);
@@ -348,14 +353,14 @@ function ElectionForm({
   }
   return (
     <Modal
-      title={election ? 'تعديل الانتخابات' : 'إنشاء انتخابات'}
+      title={election ? t('editElection') : t('createElection')}
       close={() => {
         if (!busy) close();
       }}
     >
       <form onSubmit={submit}>
         <Field
-          label="اسم الانتخابات"
+          label={t('electionName2')}
           name="title"
           required
           minLength={2}
@@ -363,7 +368,7 @@ function ElectionForm({
           defaultValue={election?.title}
         />
         <label className="field">
-          المنطقة الزمنية
+          {t('timeZone')}
           <select value={timezone} onChange={(event) => setTimezone(event.target.value)}>
             {['Asia/Riyadh', 'Europe/Istanbul', 'Asia/Dubai', 'UTC'].map((value) => (
               <option key={value}>{value}</option>
@@ -371,29 +376,27 @@ function ElectionForm({
           </select>
         </label>
         <Field
-          label="تاريخ ووقت البداية"
+          label={t('startDateAndTime')}
           name="startAt"
           type="datetime-local"
           required
           defaultValue={election ? localTime(election.startAt, timezone) : ''}
         />
         <Field
-          label="تاريخ ووقت النهاية"
+          label={t('endDateAndTime')}
           name="endAt"
           type="datetime-local"
           required
           defaultValue={election ? localTime(election.endAt, timezone) : ''}
         />
-        <Notice>
-          تُدخل المواعيد بحسب المنطقة المختارة وتُرسل بصيغة UTC. يتوقف تعديلها بعد البدء.
-        </Notice>
+        <Notice>{t('timesAreEnteredInTheSelectedTime')}</Notice>
         {error && <Notice error>{error}</Notice>}
         <div className="form-actions">
           <Button type="submit" disabled={busy}>
-            {busy ? 'جارٍ الحفظ…' : 'حفظ الانتخابات'}
+            {busy ? t('saving') : t('saveElection')}
           </Button>
           <Button variant="outline" disabled={busy} onClick={close}>
-            إلغاء
+            {t('cancel')}
           </Button>
         </div>
       </form>
@@ -401,6 +404,7 @@ function ElectionForm({
   );
 }
 export function CandidatesAdminPage() {
+  const { t } = useI18n();
   const elections = useElections();
   const selected = elections.selected;
   const resource = useResource(
@@ -432,18 +436,16 @@ export function CandidatesAdminPage() {
     <>
       <div className="page-heading">
         <div>
-          <h1>إدارة المرشحين</h1>
-          <p>الوجوه والبرامج التي تصنع مستقبل المؤسسة.</p>
+          <h1>{t('manageCandidates')}</h1>
+          <p>{t('thePeopleAndProgramsShapingYourOrganization')}</p>
         </div>
         <Button disabled={!editable} onClick={() => setEditing('new')}>
-          <Plus size={20} /> إضافة مرشح
+          <Plus size={20} /> {t('addCandidate')}
         </Button>
       </div>
       <ResourceState {...elections} />
       <ElectionSelect state={elections} />
-      {selected && !editable && (
-        <Notice>لا يمكن إضافة المرشحين أو تعديلهم أو حذفهم بعد بدء الانتخابات.</Notice>
-      )}
+      {selected && !editable && <Notice>{t('candidatesCannotBeAddedEditedOrDeleted')}</Notice>}
       <ResourceState {...resource} />
       <div className="candidate-grid">
         {resource.data?.candidates.map((candidate) => (
@@ -457,7 +459,7 @@ export function CandidatesAdminPage() {
                 disabled={!editable}
                 onClick={() => setEditing(candidate)}
               >
-                تعديل المرشح
+                {t('editCandidate')}
               </button>
               <button
                 className="text-button danger"
@@ -467,13 +469,13 @@ export function CandidatesAdminPage() {
                   setDeleting(candidate);
                 }}
               >
-                حذف
+                {t('delete')}
               </button>
             </div>
           </article>
         ))}
       </div>
-      {resource.data?.candidates.length === 0 && <Empty>لا يوجد مرشحون لهذه الانتخابات.</Empty>}
+      {resource.data?.candidates.length === 0 && <Empty>{t('noCandidatesForThisElection')}</Empty>}
       {editing && selected && (
         <CandidateForm
           electionId={selected.id}
@@ -487,19 +489,19 @@ export function CandidatesAdminPage() {
       )}
       {deleting && (
         <Modal
-          title="حذف المرشح"
+          title={t('deleteCandidate')}
           close={() => {
             if (!busy) setDeleting(null);
           }}
         >
-          <p>هل تريد حذف {deleting.fullName}؟ لا يمكن التراجع عن الحذف.</p>
+          <p>{t('deleteCandidatePrompt', { name: deleting.fullName })}</p>
           {error && <Notice error>{error}</Notice>}
           <div className="form-actions">
             <Button disabled={busy} onClick={() => void remove()}>
-              تأكيد الحذف
+              {t('confirmDeletion')}
             </Button>
             <Button variant="outline" disabled={busy} onClick={() => setDeleting(null)}>
-              إلغاء
+              {t('cancel')}
             </Button>
           </div>
         </Modal>
@@ -518,6 +520,7 @@ function CandidateForm({
   close: () => void;
   saved: () => void;
 }) {
+  const { t } = useI18n();
   const [photo, setPhoto] = useState(candidate?.photoUrl ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -526,7 +529,7 @@ function CandidateForm({
     if (busy) return;
     const form = new FormData(event.currentTarget);
     if (photo && !photo.startsWith('https://')) {
-      setError('يجب أن يبدأ رابط الصورة بـ https://');
+      setError(t('thePhotoURLMustStartWithHttps'));
       return;
     }
     setBusy(true);
@@ -551,14 +554,14 @@ function CandidateForm({
   }
   return (
     <Modal
-      title={candidate ? 'تعديل المرشح' : 'إضافة مرشح'}
+      title={candidate ? t('editCandidate') : t('addCandidate')}
       close={() => {
         if (!busy) close();
       }}
     >
       <form onSubmit={submit}>
         <Field
-          label="الاسم الكامل"
+          label={t('fullName')}
           name="fullName"
           required
           minLength={2}
@@ -566,27 +569,27 @@ function CandidateForm({
           defaultValue={candidate?.fullName}
         />
         <Field
-          label="رابط الصورة (اختياري)"
+          label={t('photoURLOptional')}
           type="url"
           value={photo}
           onChange={(event) => setPhoto(event.target.value)}
           dir="ltr"
         />
         <Avatar
-          name={candidate?.fullName ?? 'مرشح جديد'}
+          name={candidate?.fullName ?? t('newCandidate')}
           url={photo.startsWith('https://') ? photo : null}
         />
         <label className="field">
-          النبذة والبرنامج الانتخابي
+          {t('biographyAndElectionProgram')}
           <textarea name="description" maxLength={2000} defaultValue={candidate?.description} />
         </label>
         {error && <Notice error>{error}</Notice>}
         <div className="form-actions">
           <Button type="submit" disabled={busy}>
-            {busy ? 'جارٍ الحفظ…' : 'حفظ المرشح'}
+            {busy ? t('saving') : t('saveCandidate')}
           </Button>
           <Button variant="outline" disabled={busy} onClick={close}>
-            إلغاء
+            {t('cancel')}
           </Button>
         </div>
       </form>
@@ -594,6 +597,7 @@ function CandidateForm({
   );
 }
 export function VotersAdminPage() {
+  const { t } = useI18n();
   const elections = useElections();
   const id = elections.selected?.id;
   const resource = useResource(
@@ -638,7 +642,7 @@ export function VotersAdminPage() {
     setError('');
     setSummary(undefined);
     if (!file.name.toLowerCase().endsWith('.xlsx') || !file.size) {
-      setError('اختر ملف Excel غير فارغ بصيغة .xlsx.');
+      setError(t('chooseANonemptyExcelFileInXlsx'));
       return;
     }
     setImporting(true);
@@ -679,7 +683,7 @@ export function VotersAdminPage() {
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
-      setError('تعذر تنزيل الملف. تحقق من الخدمة والصلاحيات ثم أعد المحاولة.');
+      setError(t('unableToDownloadTheFileCheckThe'));
     } finally {
       setBusy(false);
     }
@@ -688,10 +692,12 @@ export function VotersAdminPage() {
     <>
       <div className="page-heading">
         <div>
-          <h1>إدارة الناخبين</h1>
-          <p>الأهلية والمشاركة، دون الاطلاع على الاختيارات.</p>
+          <h1>{t('manageVoters')}</h1>
+          <p>{t('eligibilityAndParticipationWithoutAccessToIndividual')}</p>
         </div>
-        <span className="badge">{resource.data?.voters.length ?? 0} ناخب مؤهل</span>
+        <span className="badge">
+          {t('eligibleVoterCount', { count: resource.data?.voters.length ?? 0 })}
+        </span>
       </div>
       <ResourceState {...elections} />
       <ElectionSelect state={elections} />
@@ -701,14 +707,14 @@ export function VotersAdminPage() {
             disabled={!id || elections.selected?.status !== 'UPCOMING' || importing}
             onClick={() => fileRef.current?.click()}
           >
-            <Upload size={19} /> استيراد Excel
+            <Upload size={19} /> {t('importExcel')}
           </Button>
           <input
             ref={fileRef}
             type="file"
             accept=".xlsx"
             className="sr-only"
-            aria-label="ملف الناخبين"
+            aria-label={t('voterFile')}
             onChange={(event) => void upload(event.target.files?.[0])}
           />
           <Button
@@ -716,7 +722,7 @@ export function VotersAdminPage() {
             disabled={!id || busy}
             onClick={() =>
               setAction({
-                name: 'إرسال بيانات دخول جديدة لجميع الناخبين؟ سيُعاد توليد كلمات المرور وإبطال القديمة.',
+                name: t('sendNewLoginCredentialsToAllVoters'),
                 run: async () => {
                   const result = await request<SendCredentialsResult>(
                     'post',
@@ -724,17 +730,19 @@ export function VotersAdminPage() {
                     {},
                   );
                   setDelivery(result);
-                  setNotice(`أُرسلت ${result.sentCount} رسالة، وتعذر إرسال ${result.failedCount}.`);
+                  setNotice(
+                    t('sent0Messages1CouldNotBe', { 0: result.sentCount, 1: result.failedCount }),
+                  );
                 },
               })
             }
           >
-            <Send size={18} /> إرسال بيانات الدخول
+            <Send size={18} /> {t('sendLoginCredentials')}
           </Button>
         </div>
         <label className="field export-select">
           <span>
-            <Download size={17} /> تصدير Excel
+            <Download size={17} /> {t('exportExcel')}
           </span>
           <select
             disabled={!id || busy}
@@ -743,31 +751,31 @@ export function VotersAdminPage() {
               if (event.target.value) void download(event.target.value);
             }}
           >
-            <option value="">اختر قائمة التصدير</option>
-            <option value="all">جميع الناخبين</option>
-            <option value="voted">الذين صوّتوا</option>
-            <option value="not-voted">الذين لم يصوّتوا</option>
+            <option value="">{t('chooseAnExportList')}</option>
+            <option value="all">{t('allVoters')}</option>
+            <option value="voted">{t('votersWhoVoted')}</option>
+            <option value="not-voted">{t('votersWhoHaveNotVoted')}</option>
           </select>
         </label>
       </div>
       <p className="muted">
-        أعمدة الملف المطلوبة: <bdi>national_id, full_name, phone_number</bdi>. تُحفظ الهوية والهاتف
-        كنص. يراجع الخادم الصفوف والتكرار وحد الحجم المسموح.
+        {t('importColumns', { columns: 'national_id, full_name, phone_number' })}
       </p>
       {importing && (
         <Notice>
           <label>
-            رفع الملف {progress}%<progress value={progress} max={100} />
+            {t('uploadProgress', { progress })}
+            <progress value={progress} max={100} />
           </label>
-          {progress === 100 && 'جارٍ معالجة الصفوف…'}
+          {progress === 100 && t('processingRows')}
         </Notice>
       )}
       {summary && (
         <Notice>
-          تم استيراد {summary.importedCount}، وتخطي {summary.skippedCount}.
+          {t('importSummary', { imported: summary.importedCount, skipped: summary.skippedCount })}
           {summary.errors.map((item, index) => (
             <p key={index}>
-              الصف {item.row}: {item.message}
+              {t('importRow', { row: item.row, message: localizeError(item.message) })}
             </p>
           ))}
         </Notice>
@@ -776,33 +784,33 @@ export function VotersAdminPage() {
       {error && <Notice error>{error}</Notice>}
       <div className="toolbar">
         <Field
-          label="البحث بالاسم"
+          label={t('searchByName')}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="ابحث عن ناخب…"
+          placeholder={t('searchForAVoter')}
         />
         <label className="field">
-          المشاركة
+          {t('participation')}
           <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-            <option value="all">جميع الناخبين</option>
-            <option value="voted">صوّتوا</option>
-            <option value="not-voted">لم يصوّتوا</option>
+            <option value="all">{t('allVoters')}</option>
+            <option value="voted">{t('voted')}</option>
+            <option value="not-voted">{t('notVoted')}</option>
           </select>
         </label>
       </div>
       <ResourceState {...resource} />
       <div className="panel table-scroll">
         <table>
-          <caption className="sr-only">قائمة الناخبين المؤهلين</caption>
+          <caption className="sr-only">{t('eligibleVoterList')}</caption>
           <thead>
             <tr>
-              <th>الاسم</th>
-              <th>اسم المستخدم</th>
-              <th>الهوية</th>
-              <th>الهاتف</th>
-              <th>المشاركة</th>
-              <th>حالة الإرسال الحالية</th>
-              <th>الإجراءات</th>
+              <th>{t('name')}</th>
+              <th>{t('username')}</th>
+              <th>{t('id')}</th>
+              <th>{t('phone')}</th>
+              <th>{t('participation')}</th>
+              <th>{t('currentDeliveryStatus')}</th>
+              <th>{t('actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -821,14 +829,14 @@ export function VotersAdminPage() {
                   <bdi>{mask(voter.phoneNumber)}</bdi>
                 </td>
                 <td>
-                  <span className="badge">{voter.hasVoted ? 'صوّت' : 'لم يصوّت'}</span>
+                  <span className="badge">{voter.hasVoted ? t('hasVoted') : t('hasNotVoted')}</span>
                 </td>
                 <td>
                   {delivery
                     ? delivery.failures.some((v) => v.voterId === voter.id)
-                      ? 'فشل الإرسال'
-                      : 'أُرسل في هذه العملية'
-                    : 'غير متاحة في بيانات القائمة'}
+                      ? t('deliveryFailed')
+                      : t('sentInThisOperation')
+                    : t('notAvailableInTheListData')}
                 </td>
                 <td>
                   <button
@@ -836,41 +844,41 @@ export function VotersAdminPage() {
                     disabled={busy}
                     onClick={() =>
                       setAction({
-                        name: `إعادة تعيين كلمة مرور ${voter.fullName} وإرسالها عبر SMS؟ ستنتهي جلساته الحالية دون تغيير مشاركته.`,
+                        name: t('resetThePasswordFor0AndSend', { 0: voter.fullName }),
                         run: async () => {
                           await request<ResetPasswordResult>(
                             'post',
                             `/admin/voters/${voter.id}/reset-password`,
                           );
-                          setNotice('تمت إعادة التعيين والإرسال.');
+                          setNotice(t('passwordResetAndMessageSent'));
                         },
                       })
                     }
                   >
-                    إعادة تعيين
+                    {t('reset')}
                   </button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        {resource.data && list.length === 0 && <Empty>لا يوجد ناخبون يطابقون البحث.</Empty>}
+        {resource.data && list.length === 0 && <Empty>{t('noVotersMatchYourSearch')}</Empty>}
       </div>
       {action && (
         <Modal
-          title="تأكيد الإجراء"
+          title={t('confirmAction')}
           close={() => {
             if (!busy) setAction(null);
           }}
         >
-          <p>{action.name}</p>
+          <p>{localizeText(action.name)}</p>
           {error && <Notice error>{error}</Notice>}
           <div className="form-actions">
             <Button disabled={busy} onClick={() => void execute()}>
-              {busy ? 'جارٍ التنفيذ…' : 'تأكيد'}
+              {busy ? t('processing') : t('confirm')}
             </Button>
             <Button disabled={busy} variant="outline" onClick={() => setAction(null)}>
-              إلغاء
+              {t('cancel')}
             </Button>
           </div>
         </Modal>
@@ -879,9 +887,10 @@ export function VotersAdminPage() {
   );
 }
 function mask(value: string | null) {
-  return value ? `••••••${value.slice(-3)}` : 'غير متاح';
+  return value ? `••••••${value.slice(-3)}` : t('notAvailable');
 }
 export function AdminResultsPage() {
+  const { t } = useI18n();
   const elections = useElections();
   return (
     <>
@@ -893,13 +902,13 @@ export function AdminResultsPage() {
         ) : (
           <section className="panel locked-results">
             <Clock3 size={44} />
-            <h1>النتائج محجوبة حاليًا</h1>
-            <p>تتاح النتائج الإجمالية بعد انتهاء الانتخابات.</p>
+            <h1>{t('resultsAreCurrentlyHidden')}</h1>
+            <p>{t('aggregateResultsBecomeAvailableAfterTheElection')}</p>
             <Countdown until={elections.selected.endAt} />
           </section>
         )
       ) : (
-        !elections.loading && <Empty>اختر انتخابات لعرض النتائج.</Empty>
+        !elections.loading && <Empty>{t('chooseAnElectionToViewResults')}</Empty>
       )}
     </>
   );

@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/I18nContext';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import {
@@ -16,10 +17,12 @@ import {
 } from 'lucide-react';
 import { Brand } from '../components/common/UI';
 import { AmanVoteLogo } from '../components/AmanVoteLogo';
+import { LanguageSwitch } from '../components/LanguageSwitch';
 import { home, useAuth } from '../hooks/useAuth';
 import { demoMode } from '../services/platform';
 
 export function DashboardLayout() {
+  const { t, dir } = useI18n();
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const [large, setLarge] = useState(false);
@@ -72,31 +75,31 @@ export function DashboardLayout() {
   const links =
     user?.role === 'SUPER_ADMIN'
       ? ([
-          [root, 'نظرة عامة', LayoutDashboard],
-          [`${root}/organizations`, 'إدارة المؤسسات', Building2],
-          [`${root}/administrators`, 'إنشاء مسؤول مؤسسة', Users],
+          [root, t('overview'), LayoutDashboard],
+          [`${root}/organizations`, t('manageOrganizations'), Building2],
+          [`${root}/administrators`, t('createOrganizationAdministrator'), Users],
         ] as const)
       : user?.role === 'ADMIN'
         ? ([
-            [root, 'نظرة عامة', LayoutDashboard],
-            [`${root}/elections`, 'إدارة الانتخابات', Vote],
-            [`${root}/candidates`, 'إدارة المرشحين', Users],
-            [`${root}/voters`, 'إدارة الناخبين', CheckCheck],
-            [`${root}/results`, 'النتائج والتقارير', ChartNoAxesCombined],
+            [root, t('overview'), LayoutDashboard],
+            [`${root}/elections`, t('manageElections'), Vote],
+            [`${root}/candidates`, t('manageCandidates'), Users],
+            [`${root}/voters`, t('manageVoters'), CheckCheck],
+            [`${root}/results`, t('resultsAndReports'), ChartNoAxesCombined],
           ] as const)
-        : ([[root, 'انتخاباتي', Vote]] as const);
+        : ([[root, t('myElections'), Vote]] as const);
   return (
     <div
       className={`dashboard ${large ? 'large-text' : ''} ${user?.role === 'VOTER' ? 'voter-layout' : ''}`}
-      dir="rtl"
+      dir={dir}
     >
       <a className="skip-link" href="#content">
-        تجاوز إلى المحتوى
+        {t('skipToContent')}
       </a>
       {open && (
         <button
           className="drawer-overlay"
-          aria-label="إغلاق القائمة"
+          aria-label={t('closeMenu')}
           onClick={() => setOpen(false)}
         />
       )}
@@ -106,26 +109,26 @@ export function DashboardLayout() {
         inert={mobile && !open}
         role={mobile && open ? 'dialog' : undefined}
         aria-modal={mobile && open ? true : undefined}
-        aria-label="قائمة مساحة العمل"
+        aria-label={t('workspaceMenu')}
       >
         <div className="sidebar-brand">
           <Brand />
           <button
             className="icon-button mobile-only"
             onClick={() => setOpen(false)}
-            aria-label="إغلاق القائمة"
+            aria-label={t('closeMenu')}
           >
             <X />
           </button>
         </div>
         <div className="role-tag">
           {user?.role === 'SUPER_ADMIN'
-            ? 'إدارة المنصة'
+            ? t('platformAdministration')
             : user?.role === 'ADMIN'
-              ? 'إدارة المؤسسة'
-              : 'مساحة الناخب'}
+              ? t('organizationAdministration')
+              : t('voterWorkspace')}
         </div>
-        <nav aria-label="التنقل الرئيسي">
+        <nav aria-label={t('mainNavigation')}>
           {links.map(([path, label, Icon]) => (
             <NavLink end={path === root} key={path} to={path} onClick={() => setOpen(false)}>
               <Icon size={21} />
@@ -138,13 +141,13 @@ export function DashboardLayout() {
           <div className="privacy-note">
             <ShieldCheck size={25} />
             <p>
-              صوتك أمانة،
+              {t('yourVoteIsATrust')}
               <br />
-              وخصوصيتك حق.
+              {t('yourPrivacyIsARight')}
             </p>
           </div>
           <button onClick={logout}>
-            <LogOut size={20} /> تسجيل الخروج
+            <LogOut size={20} /> {t('logout')}
           </button>
         </div>
       </aside>
@@ -155,44 +158,43 @@ export function DashboardLayout() {
             <button
               className="icon-button mobile-only"
               onClick={() => setOpen(true)}
-              aria-label="فتح القائمة"
+              aria-label={t('openMenu')}
               aria-expanded={open}
             >
               <Menu />
             </button>
             <span>
-              مساحة العمل <ChevronLeft size={14} />{' '}
-              {user?.role === 'SUPER_ADMIN' ? 'المنصة' : 'المؤسسة'}
+              {t('workspace')} <ChevronLeft size={14} />{' '}
+              {user?.role === 'SUPER_ADMIN' ? t('platform') : t('organization')}
             </span>
           </div>
           <div className="topbar-actions">
+            <LanguageSwitch />
             <button className="text-button" onClick={() => setLarge(!large)} aria-pressed={large}>
               A<span>+</span>
-              <span className="sr-only">تكبير الخط</span>
+              <span className="sr-only">{t('increaseTextSize')}</span>
             </button>
             <details className="help-menu">
-              <summary aria-label="المساعدة">
+              <summary aria-label={t('help')}>
                 <CircleHelp size={21} />
               </summary>
-              <p>للمساعدة تواصل مع مسؤول مؤسستك. لا تشارك كلمة المرور أو رمز التحقق.</p>
+              <p>{t('forHelpContactYourOrganizationSAdministrator')}</p>
             </details>
             <span className="profile-avatar">{user?.fullName[0]}</span>
             <div>
               <strong>{user?.fullName}</strong>
               <small>
                 {user?.role === 'SUPER_ADMIN'
-                  ? 'مسؤول المنصة'
+                  ? t('platformAdministrator')
                   : user?.role === 'ADMIN'
-                    ? 'مسؤول المؤسسة'
-                    : 'ناخب'}
+                    ? t('organizationAdministrator')
+                    : t('voter')}
               </small>
             </div>
           </div>
         </header>
         {demoMode && (
-          <div className="demo-banner">
-            بيئة تجريبية · بيانات اصطناعية · لا تُرسل رسائل أو أصوات حقيقية
-          </div>
+          <div className="demo-banner">{t('demoEnvironmentSyntheticDataNoRealMessages')}</div>
         )}
         <main id="content" className="page-content" tabIndex={-1}>
           <Outlet />
@@ -202,7 +204,7 @@ export function DashboardLayout() {
             <AmanVoteLogo size="sm" variant="light" /> © {new Date().getFullYear()}
           </span>
           <span>
-            <ShieldCheck size={15} /> صوتك أمانة، وخصوصيتك حق.
+            <ShieldCheck size={15} /> {t('yourVoteIsATrustYourPrivacy')}
           </span>
         </footer>
       </div>

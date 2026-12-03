@@ -1,4 +1,5 @@
 import { Route, Routes, useParams } from 'react-router-dom';
+import { I18nProvider } from '../i18n/I18nContext';
 import { LandingPage } from '../pages/public/LandingPage.tsx';
 import { NotFoundPage } from '../pages/public/NotFoundPage.tsx';
 import { AuthProvider, RoleGuard } from '../context/AuthContext';
@@ -24,37 +25,39 @@ import {
  */
 export function AppRoutes() {
   return (
-    <AuthProvider>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/verify-otp" element={<OtpPage />} />
-        <Route element={<RoleGuard role="VOTER" />}>
-          <Route element={<DashboardLayout />}>
-            <Route path="/voter" element={<VoterHome />} />
-            <Route path="/voter/elections/:id" element={<VotingRoute />} />
-            <Route path="/voter/elections/:id/results" element={<ResultsPage />} />
+    <I18nProvider>
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/verify-otp" element={<OtpPage />} />
+          <Route element={<RoleGuard role="VOTER" />}>
+            <Route element={<DashboardLayout />}>
+              <Route path="/voter" element={<VoterHome />} />
+              <Route path="/voter/elections/:id" element={<VotingRoute />} />
+              <Route path="/voter/elections/:id/results" element={<ResultsPage />} />
+            </Route>
           </Route>
-        </Route>
-        <Route element={<RoleGuard role="ADMIN" />}>
-          <Route element={<DashboardLayout />}>
-            <Route path="/admin" element={<AdminOverview />} />
-            <Route path="/admin/elections" element={<ElectionsPage />} />
-            <Route path="/admin/candidates" element={<CandidatesAdminPage />} />
-            <Route path="/admin/voters" element={<VotersAdminPage />} />
-            <Route path="/admin/results" element={<AdminResultsPage />} />
+          <Route element={<RoleGuard role="ADMIN" />}>
+            <Route element={<DashboardLayout />}>
+              <Route path="/admin" element={<AdminOverview />} />
+              <Route path="/admin/elections" element={<ElectionsPage />} />
+              <Route path="/admin/candidates" element={<CandidatesAdminPage />} />
+              <Route path="/admin/voters" element={<VotersAdminPage />} />
+              <Route path="/admin/results" element={<AdminResultsPage />} />
+            </Route>
           </Route>
-        </Route>
-        <Route element={<RoleGuard role="SUPER_ADMIN" />}>
-          <Route element={<DashboardLayout />}>
-            <Route path="/super-admin" element={<SuperOverview />} />
-            <Route path="/super-admin/organizations" element={<OrganizationsPage />} />
-            <Route path="/super-admin/administrators" element={<AdministratorsPage />} />
+          <Route element={<RoleGuard role="SUPER_ADMIN" />}>
+            <Route element={<DashboardLayout />}>
+              <Route path="/super-admin" element={<SuperOverview />} />
+              <Route path="/super-admin/organizations" element={<OrganizationsPage />} />
+              <Route path="/super-admin/administrators" element={<AdministratorsPage />} />
+            </Route>
           </Route>
-        </Route>
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </AuthProvider>
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </AuthProvider>
+    </I18nProvider>
   );
 }
 function VotingRoute() {

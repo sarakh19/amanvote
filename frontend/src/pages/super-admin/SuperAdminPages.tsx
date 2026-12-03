@@ -1,3 +1,6 @@
+import { formatNumber, localizeText } from '../../i18n/I18nContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { ar } from '../../i18n/ar';
 import { date, useResource } from '../../hooks/resources';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
@@ -16,23 +19,24 @@ import { message, request } from '../../services/platform';
 import type { Organization, OrganizationType, SuperAdminDashboard } from '../../types/api';
 
 const typeLabels: Record<OrganizationType, string> = {
-  COMPANY: 'شركة',
-  COMMUNITY: 'جالية',
-  ASSOCIATION: 'اتحاد',
+  COMPANY: ar.company,
+  COMMUNITY: ar.community,
+  ASSOCIATION: ar.association,
 };
 export function SuperOverview() {
+  const { t } = useI18n();
   const resource = useResource(() => request<SuperAdminDashboard>('get', '/super-admin/dashboard'));
   const data = resource.data;
   return (
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">إدارة المنصة</span>
-          <h1>نظرة عامة على المؤسسات</h1>
-          <p>إدارة المؤسسات وحسابات مسؤوليها من مساحة واحدة.</p>
+          <span className="eyebrow">{t('platformAdministration')}</span>
+          <h1>{t('organizationOverview')}</h1>
+          <p>{t('manageOrganizationsAndTheirAdministratorsAccountsFrom')}</p>
         </div>
         <Link className="action" to="/super-admin/organizations">
-          <Plus size={19} /> إضافة مؤسسة
+          <Plus size={19} /> {t('addOrganization')}
         </Link>
       </div>
       <ResourceState {...resource} />
@@ -40,29 +44,29 @@ export function SuperOverview() {
         <>
           <div className="stats-grid">
             {[
-              ['إجمالي المؤسسات', data.organizationCount],
-              ['المؤسسات النشطة', data.activeOrganizationCount],
-              ['المؤسسات الموقوفة', data.suspendedOrganizationCount],
-              ['مسؤولو المؤسسات', data.adminCount],
+              [t('totalOrganizations'), data.organizationCount],
+              [t('activeOrganizations'), data.activeOrganizationCount],
+              [t('suspendedOrganizations'), data.suspendedOrganizationCount],
+              [t('organizationAdministrators'), data.adminCount],
             ].map(([label, value]) => (
               <article className="panel stat-card" key={label}>
                 <span className="icon-tile">
                   <Building2 size={22} />
                 </span>
                 <small>{label}</small>
-                <strong>{value}</strong>
-                <span className="stat-caption">على مستوى المنصة</span>
+                <strong>{typeof value === 'number' ? formatNumber(value) : value}</strong>
+                <span className="stat-caption">{t('acrossThePlatform')}</span>
               </article>
             ))}
           </div>
           <div className="overview-grid">
             <section className="panel">
-              <h2>توزيع المؤسسات</h2>
+              <h2>{t('organizationDistribution')}</h2>
               {(Object.keys(typeLabels) as OrganizationType[]).map((type) => (
                 <div className="result-row" key={type}>
                   <div className="row-between">
-                    <strong>{typeLabels[type]}</strong>
-                    <span>{data.organizationsByType[type]}</span>
+                    <strong>{localizeText(typeLabels[type])}</strong>
+                    <span>{formatNumber(data.organizationsByType[type])}</span>
                   </div>
                   <div className="result-track">
                     <div
@@ -73,34 +77,30 @@ export function SuperOverview() {
                   </div>
                 </div>
               ))}
-              {!data.organizationCount && <Empty>لم تتم إضافة مؤسسات بعد.</Empty>}
+              {!data.organizationCount && <Empty>{t('noOrganizationsHaveBeenAddedYet')}</Empty>}
             </section>
             <section className="panel">
-              <h2>نموذج الخدمة</h2>
+              <h2>{t('serviceModel')}</h2>
               <div className="billing-row">
-                <span>المؤسسات المدفوعة · الشركات</span>
-                <strong>{data.organizationsByType.COMPANY}</strong>
+                <span>{t('paidOrganizationsCompanies')}</span>
+                <strong>{formatNumber(data.organizationsByType.COMPANY)}</strong>
               </div>
               <div className="billing-row">
-                <span>المؤسسات المجانية · الجاليات والاتحادات</span>
+                <span>{t('freeOrganizationsCommunitiesAndAssociations')}</span>
                 <strong>
-                  {data.organizationsByType.COMMUNITY + data.organizationsByType.ASSOCIATION}
+                  {formatNumber(
+                    data.organizationsByType.COMMUNITY + data.organizationsByType.ASSOCIATION,
+                  )}
                 </strong>
               </div>
-              <p className="muted">
-                الأعداد محسوبة من أنواع المؤسسات وفق نموذج الخدمة المعتمد. التصويت مجاني دائمًا
-                للناخبين.
-              </p>
+              <p className="muted">{t('countsAreBasedOnOrganizationTypesUnder')}</p>
             </section>
           </div>
           <div className="privacy-banner">
             <ShieldCheck size={30} />
             <div>
-              <strong>صلاحيات واضحة، وخصوصية محفوظة</strong>
-              <p>
-                هذه المساحة مخصصة لإدارة المؤسسات والمسؤولين. لا تتيح الوصول إلى انتخابات المؤسسات
-                أو ناخبيها أو نتائجها.
-              </p>
+              <strong>{t('clearPermissionsProtectedPrivacy')}</strong>
+              <p>{t('thisWorkspaceManagesOrganizationsAndAdministratorsIt')}</p>
             </div>
           </div>
         </>
@@ -109,6 +109,7 @@ export function SuperOverview() {
   );
 }
 export function OrganizationsPage() {
+  const { t } = useI18n();
   const resource = useResource(() =>
     request<{ organizations: Organization[] }>('get', '/super-admin/organizations'),
   );
@@ -132,7 +133,7 @@ export function OrganizationsPage() {
         status: changing.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE',
       });
       setChanging(null);
-      setSuccess('تم تحديث حالة المؤسسة.');
+      setSuccess(t('organizationStatusUpdated'));
       resource.reload();
     } catch (error) {
       setError(message(error));
@@ -144,27 +145,27 @@ export function OrganizationsPage() {
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">شركاء المنصة</span>
-          <h1>إدارة المؤسسات</h1>
-          <p>تابع بيانات المؤسسات ونوع الخدمة وحالة الوصول.</p>
+          <span className="eyebrow">{t('platformPartners')}</span>
+          <h1>{t('manageOrganizations')}</h1>
+          <p>{t('monitorOrganizationDetailsServiceModelsAndAccess')}</p>
         </div>
         <Button onClick={() => setEditing('new')}>
-          <Plus size={20} /> إضافة مؤسسة
+          <Plus size={20} /> {t('addOrganization')}
         </Button>
       </div>
       <div className="toolbar">
         <Field
-          label="البحث باسم المؤسسة"
+          label={t('searchByOrganizationName')}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="ابحث عن مؤسسة…"
+          placeholder={t('searchForAnOrganization')}
         />
         <label className="field">
-          الحالة
+          {t('status')}
           <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-            <option value="ALL">جميع المؤسسات</option>
-            <option value="ACTIVE">نشطة</option>
-            <option value="SUSPENDED">موقوفة</option>
+            <option value="ALL">{t('allOrganizations')}</option>
+            <option value="ACTIVE">{t('active2')}</option>
+            <option value="SUSPENDED">{t('suspended')}</option>
           </select>
         </label>
       </div>
@@ -172,15 +173,15 @@ export function OrganizationsPage() {
       <ResourceState {...resource} />
       <div className="panel table-scroll">
         <table>
-          <caption className="sr-only">المؤسسات المسجلة</caption>
+          <caption className="sr-only">{t('registeredOrganizations')}</caption>
           <thead>
             <tr>
-              <th>المؤسسة</th>
-              <th>النوع</th>
-              <th>الخدمة</th>
-              <th>الحالة</th>
-              <th>تاريخ الإنشاء</th>
-              <th>الإجراءات</th>
+              <th>{t('organization')}</th>
+              <th>{t('type')}</th>
+              <th>{t('service')}</th>
+              <th>{t('status')}</th>
+              <th>{t('createdOn')}</th>
+              <th>{t('actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -189,8 +190,8 @@ export function OrganizationsPage() {
                 <td>
                   <strong>{organization.name}</strong>
                 </td>
-                <td>{typeLabels[organization.type]}</td>
-                <td>{organization.billingModel === 'PAID' ? 'مدفوعة' : 'مجانية'}</td>
+                <td>{localizeText(typeLabels[organization.type])}</td>
+                <td>{organization.billingModel === 'PAID' ? t('paid2') : t('free2')}</td>
                 <td>
                   <StatusBadge status={organization.status} organization />
                 </td>
@@ -198,7 +199,7 @@ export function OrganizationsPage() {
                 <td>
                   <div className="inline-actions">
                     <button className="text-button" onClick={() => setEditing(organization)}>
-                      تعديل
+                      {t('edit')}
                     </button>
                     <button
                       className="text-button"
@@ -207,7 +208,7 @@ export function OrganizationsPage() {
                         setChanging(organization);
                       }}
                     >
-                      {organization.status === 'ACTIVE' ? 'إيقاف' : 'تفعيل'}
+                      {organization.status === 'ACTIVE' ? t('suspend') : t('activate')}
                     </button>
                   </div>
                 </td>
@@ -215,7 +216,7 @@ export function OrganizationsPage() {
             ))}
           </tbody>
         </table>
-        {resource.data && list.length === 0 && <Empty>لا توجد مؤسسات تطابق البحث.</Empty>}
+        {resource.data && list.length === 0 && <Empty>{t('noOrganizationsMatchYourSearch')}</Empty>}
       </div>
       {editing && (
         <OrganizationForm
@@ -223,30 +224,32 @@ export function OrganizationsPage() {
           close={() => setEditing(null)}
           saved={() => {
             setEditing(null);
-            setSuccess('تم حفظ بيانات المؤسسة.');
+            setSuccess(t('organizationDetailsSaved'));
             resource.reload();
           }}
         />
       )}
       {changing && (
         <Modal
-          title={changing.status === 'ACTIVE' ? 'إيقاف المؤسسة' : 'تفعيل المؤسسة'}
+          title={
+            changing.status === 'ACTIVE' ? t('suspendOrganization') : t('activateOrganization')
+          }
           close={() => {
             if (!busy) setChanging(null);
           }}
         >
           <p>
             {changing.status === 'ACTIVE'
-              ? `سيتم إيقاف وصول حسابات مؤسسة «${changing.name}». هل تريد المتابعة؟`
-              : `هل تريد إعادة تفعيل مؤسسة «${changing.name}»؟`}
+              ? t('accessForAccountsIn0WillBe', { 0: changing.name })
+              : t('doYouWantToReactivate0', { 0: changing.name })}
           </p>
           {error && <Notice error>{error}</Notice>}
           <div className="form-actions">
             <Button disabled={busy} onClick={() => void changeStatus()}>
-              {busy ? 'جارٍ التحديث…' : 'تأكيد'}
+              {busy ? t('updating') : t('confirm')}
             </Button>
             <Button variant="outline" disabled={busy} onClick={() => setChanging(null)}>
-              إلغاء
+              {t('cancel')}
             </Button>
           </div>
         </Modal>
@@ -263,6 +266,7 @@ function OrganizationForm({
   close: () => void;
   saved: () => void;
 }) {
+  const { t } = useI18n();
   const [type, setType] = useState<OrganizationType>(organization?.type ?? 'COMPANY');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -292,14 +296,14 @@ function OrganizationForm({
   }
   return (
     <Modal
-      title={organization ? 'تعديل المؤسسة' : 'إضافة مؤسسة'}
+      title={organization ? t('editOrganization') : t('addOrganization')}
       close={() => {
         if (!busy) close();
       }}
     >
       <form onSubmit={submit}>
         <Field
-          label="اسم المؤسسة"
+          label={t('organizationName')}
           name="name"
           defaultValue={organization?.name}
           required
@@ -307,29 +311,31 @@ function OrganizationForm({
           maxLength={200}
         />
         <label className="field">
-          نوع المؤسسة
+          {t('organizationType')}
           <select
             value={type}
             onChange={(event) => setType(event.target.value as OrganizationType)}
           >
             {(Object.keys(typeLabels) as OrganizationType[]).map((value) => (
               <option value={value} key={value}>
-                {typeLabels[value]}
+                {localizeText(typeLabels[value])}
               </option>
             ))}
           </select>
         </label>
         <Notice>
-          نموذج الخدمة: {type === 'COMPANY' ? 'مدفوع للشركات' : 'مجاني للجاليات والاتحادات'}. معالجة
-          الدفع خارج النطاق الحالي.
+          {t('serviceModelDescription', {
+            model:
+              type === 'COMPANY' ? t('paidForCompanies') : t('freeForCommunitiesAndAssociations'),
+          })}
         </Notice>
         {error && <Notice error>{error}</Notice>}
         <div className="form-actions">
           <Button type="submit" disabled={busy}>
-            {busy ? 'جارٍ الحفظ…' : 'حفظ المؤسسة'}
+            {busy ? t('saving') : t('saveOrganization')}
           </Button>
           <Button variant="outline" disabled={busy} onClick={close}>
-            إلغاء
+            {t('cancel')}
           </Button>
         </div>
       </form>
@@ -337,6 +343,7 @@ function OrganizationForm({
   );
 }
 export function AdministratorsPage() {
+  const { t } = useI18n();
   const resource = useResource(() =>
     request<{ organizations: Organization[] }>('get', '/super-admin/organizations'),
   );
@@ -359,7 +366,7 @@ export function AdministratorsPage() {
         password: data.get('password'),
       });
       form.reset();
-      setSuccess('تم إنشاء حساب مسؤول المؤسسة. سلّم بيانات الدخول عبر قناة معتمدة.');
+      setSuccess(t('organizationAdministratorAccountCreatedShareTheLogin'));
     } catch (error) {
       setError(message(error));
     } finally {
@@ -370,9 +377,9 @@ export function AdministratorsPage() {
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">إدارة الحسابات</span>
-          <h1>إنشاء مسؤول مؤسسة</h1>
-          <p>اربط حساب المسؤول بمؤسسته ليتمكن من إدارة انتخاباتها.</p>
+          <span className="eyebrow">{t('accountManagement')}</span>
+          <h1>{t('createOrganizationAdministrator')}</h1>
+          <p>{t('linkTheAdministratorSAccountToTheir')}</p>
         </div>
         <Users size={42} className="heading-icon" />
       </div>
@@ -380,16 +387,16 @@ export function AdministratorsPage() {
       {success && <Notice>{success}</Notice>}
       {error && <Notice error>{error}</Notice>}
       {resource.data?.organizations.length === 0 ? (
-        <Empty>أضف مؤسسة أولًا قبل إنشاء حساب مسؤول لها.</Empty>
+        <Empty>{t('addAnOrganizationBeforeCreatingAnAdministrator')}</Empty>
       ) : (
         resource.data && (
           <section className="panel form-panel">
             <form onSubmit={submit}>
               <label className="field">
-                المؤسسة
+                {t('organization')}
                 <select name="organization" required defaultValue="">
                   <option value="" disabled>
-                    اختر المؤسسة
+                    {t('chooseAnOrganization')}
                   </option>
                   {resource.data.organizations
                     .filter((v) => v.status === 'ACTIVE')
@@ -402,7 +409,7 @@ export function AdministratorsPage() {
               </label>
               <div className="form-grid">
                 <Field
-                  label="الاسم الكامل"
+                  label={t('fullName')}
                   name="fullName"
                   minLength={2}
                   maxLength={200}
@@ -410,7 +417,7 @@ export function AdministratorsPage() {
                   autoComplete="off"
                 />
                 <Field
-                  label="اسم المستخدم"
+                  label={t('username')}
                   name="username"
                   minLength={3}
                   maxLength={64}
@@ -418,7 +425,7 @@ export function AdministratorsPage() {
                   autoComplete="off"
                 />
                 <Field
-                  label="رقم الهاتف بالصيغة الدولية"
+                  label={t('phoneNumberInInternationalFormat')}
                   name="phoneNumber"
                   type="tel"
                   dir="ltr"
@@ -434,11 +441,9 @@ export function AdministratorsPage() {
                   autoComplete="new-password"
                 />
               </div>
-              <Notice>
-                استخدم كلمة مرور لا تقل عن ١٢ محرفًا. لا تُعرض كلمة المرور بعد إنشاء الحساب.
-              </Notice>
+              <Notice>{t('useAPasswordOfAtLeast12')}</Notice>
               <Button type="submit" disabled={busy}>
-                {busy ? 'جارٍ إنشاء الحساب…' : 'إنشاء حساب المسؤول'}
+                {busy ? t('creatingAccount') : t('createAdministratorAccount')}
               </Button>
             </form>
           </section>

@@ -1,3 +1,4 @@
+import { ar } from '../i18n/ar';
 import { AuthContext, home, useAuth } from '../hooks/useAuth';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
@@ -17,8 +18,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout();
       setSessionMessage(
         (event as CustomEvent).detail === 'ORGANIZATION_SUSPENDED'
-          ? 'تم إيقاف المؤسسة. تواصل مع الجهة المسؤولة عن المنصة.'
-          : 'انتهت جلسة الدخول. سجّل الدخول مجددًا للمتابعة.',
+          ? ar.theOrganizationHasBeenSuspendedContactThe
+          : ar.yourSessionHasExpiredLogInAgain,
       );
     }
     window.addEventListener('amanvote:logout', expired);

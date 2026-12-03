@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { message } from '../services/platform';
+import { locale } from '../i18n/I18nContext';
 export function useResource<T>(load: () => Promise<T>, dependencies: unknown[] = []) {
   const key = JSON.stringify(dependencies);
   const [activeKey, setActiveKey] = useState(key);
@@ -37,7 +38,7 @@ export function useResource<T>(load: () => Promise<T>, dependencies: unknown[] =
   };
 }
 export function date(value: string, timezone = 'Asia/Riyadh') {
-  return new Intl.DateTimeFormat('ar-SA-u-ca-gregory', {
+  return new Intl.DateTimeFormat(locale(), {
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone: timezone,
