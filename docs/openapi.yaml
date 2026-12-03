@@ -1,0 +1,1313 @@
+openapi: 3.0.3
+info:
+  title: AmanVote API
+  version: 0.1.0-draft
+  description: |
+    Contract for the AmanVote backend. Canonical rules live in docs/AMANVOTE_MASTER.md.
+    STATUS: DRAFT — items tagged `x-pending-approval: true` are proposals awaiting the contract owner
+    and must not be treated as frozen. All IDs are UUIDs, fields camelCase, timestamps ISO 8601 UTC.
+    Default display timezone Asia/Riyadh. Success envelope {success:true,data}; error envelope
+    {success:false,error:{code,message,details?}}. XLSX downloads are binary (no envelope).
+    Tenant is always derived from the authenticated user; clients never send organizationId.
+servers:
+  - url: http://localhost:5000/api
+    description: Local development
+tags:
+  - name: system
+  - name: auth
+  - name: super-admin
+  - name: admin
+  - name: voter
+security:
+  - bearerAuth: []
+
+paths:
+  /health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      summary: Liveness check (does not test database connectivity)
+      security: []
+      x-roles: [PUBLIC]
+      responses:
+        '200':
+          description: Service is running
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/Health' }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Password login. Voters receive an SMS OTP challenge; admins receive a token.
+      security: []
+      x-roles: [PUBLIC]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Voter OTP challenge or admin token
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        oneOf:
+                          - $ref: '#/components/schemas/OtpChallenge'
+                          - $ref: '#/components/schemas/TokenLogin'
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/InvalidCredentials' }
+        '403': { $ref: '#/components/responses/OrganizationSuspended' }
+        '429': { $ref: '#/components/responses/OtpRateLimited' }
+        '502': { $ref: '#/components/responses/SmsDeliveryFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /auth/verify-otp:
+    post:
+      tags: [auth]
+      operationId: verifyOtp
+      summary: Verify a voter OTP challenge and issue a JWT (single use, max 2 attempts, 120 s)
+      security: []
+      x-roles: [PUBLIC]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VerifyOtpRequest' }
+      responses:
+        '200':
+          description: OTP accepted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/AuthToken' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpFailure' }
+        '403': { $ref: '#/components/responses/OrganizationSuspended' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /auth/resend-otp:
+    post:
+      tags: [auth]
+      operationId: resendOtp
+      summary: Issue a new OTP challenge (invalidates the prior one; 60 s cooldown)
+      security: []
+      x-roles: [PUBLIC]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResendOtpRequest' }
+      responses:
+        '200':
+          description: New challenge issued
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/OtpChallenge' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpFailure' }
+        '429': { $ref: '#/components/responses/OtpRateLimited' }
+        '502': { $ref: '#/components/responses/SmsDeliveryFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /auth/me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      summary: Current authenticated user
+      x-roles: [SUPER_ADMIN, ADMIN, VOTER]
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [user]
+                        properties:
+                          user: { $ref: '#/components/schemas/AuthUser' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/OrganizationSuspended' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /super-admin/dashboard:
+    get:
+      tags: [super-admin]
+      operationId: getSuperAdminDashboard
+      summary: Organization-level counts only (no election, voter, ballot or result data)
+      x-roles: [SUPER_ADMIN]
+      x-pending-approval: true
+      responses:
+        '200':
+          description: Dashboard
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/SuperAdminDashboard' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /super-admin/organizations:
+    get:
+      tags: [super-admin]
+      operationId: listOrganizations
+      x-roles: [SUPER_ADMIN]
+      responses:
+        '200':
+          description: Organizations
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [organizations]
+                        properties:
+                          organizations:
+                            type: array
+                            items: { $ref: '#/components/schemas/Organization' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      tags: [super-admin]
+      operationId: createOrganization
+      x-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateOrganizationRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [organization]
+                        properties:
+                          organization: { $ref: '#/components/schemas/Organization' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /super-admin/organizations/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [super-admin]
+      operationId: updateOrganization
+      summary: Update name, type/billing model or status (suspension invalidates organization sessions)
+      x-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateOrganizationRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [organization]
+                        properties:
+                          organization: { $ref: '#/components/schemas/Organization' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /super-admin/organizations/{id}/admins:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [super-admin]
+      operationId: createOrganizationAdmin
+      x-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateAdminRequest' }
+      responses:
+        '201':
+          description: Admin created (password is never echoed)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [admin]
+                        properties:
+                          admin: { $ref: '#/components/schemas/AdminAccount' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /admin/dashboard:
+    get:
+      tags: [admin]
+      operationId: getAdminDashboard
+      summary: Participation statistics for one election of the admin's organization
+      description: |
+        PROPOSED selection rule: if electionId is given it must belong to the admin's organization;
+        otherwise the ACTIVE election (earliest endAt) is used, else the next UPCOMING (earliest
+        startAt), else the most recently CLOSED (latest endAt). election is null when none exist.
+      x-roles: [ADMIN]
+      x-pending-approval: true
+      parameters:
+        - name: electionId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Dashboard
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminDashboard' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /admin/elections:
+    get:
+      tags: [admin]
+      operationId: listElections
+      x-roles: [ADMIN]
+      responses:
+        '200':
+          description: Elections of the admin's organization
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ElectionListEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      tags: [admin]
+      operationId: createElection
+      x-roles: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateElectionRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ElectionEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /admin/elections/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [admin]
+      operationId: updateElection
+      summary: Update an UPCOMING election (schedule is frozen once the election starts)
+      x-roles: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateElectionRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ElectionEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ElectionFrozen' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /admin/elections/{id}/candidates:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [admin]
+      operationId: listElectionCandidatesAdmin
+      x-roles: [ADMIN]
+      responses:
+        '200':
+          description: Candidates
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CandidateListEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      tags: [admin]
+      operationId: createCandidate
+      x-roles: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateCandidateRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CandidateEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ElectionFrozen' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /admin/candidates/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [admin]
+      operationId: updateCandidate
+      x-roles: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateCandidateRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CandidateEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ElectionFrozen' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      tags: [admin]
+      operationId: deleteCandidate
+      x-roles: [ADMIN]
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [deleted]
+                        properties:
+                          deleted: { type: boolean, enum: [true] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ElectionFrozen' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /admin/elections/{id}/voters:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [admin]
+      operationId: listElectionVoters
+      x-roles: [ADMIN]
+      responses:
+        '200':
+          description: Eligible voters with participation flag (never choices)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [voters]
+                        properties:
+                          voters:
+                            type: array
+                            items: { $ref: '#/components/schemas/Voter' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /admin/elections/{id}/voters/import:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [admin]
+      operationId: importVoters
+      summary: Import eligible voters from XLSX (headers national_id, full_name, phone_number)
+      x-roles: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: .xlsx only; size limit set by backend owner (proposed 2 MiB)
+      responses:
+        '200':
+          description: Import summary (row numbers are 1-based spreadsheet rows)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/ImportResult' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ElectionFrozen' }
+        '413': { $ref: '#/components/responses/ValidationError' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /admin/elections/{id}/voters/send-credentials:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [admin]
+      operationId: sendVoterCredentials
+      summary: Generate new credentials and deliver them by SMS (plaintext never stored)
+      x-roles: [ADMIN]
+      x-pending-approval: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SendCredentialsRequest' }
+      responses:
+        '200':
+          description: Per-voter delivery summary (partial failure is not an HTTP error)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/SendCredentialsResult' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /admin/voters/{id}/reset-password:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [admin]
+      operationId: resetVoterPassword
+      summary: Regenerate a voter password, send by SMS and invalidate sessions (participation unchanged)
+      x-roles: [ADMIN]
+      x-pending-approval: true
+      responses:
+        '200':
+          description: Reset performed
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/ResetPasswordResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '502': { $ref: '#/components/responses/SmsDeliveryFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /admin/elections/{id}/export/all:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [admin]
+      operationId: exportAllVoters
+      x-roles: [ADMIN]
+      responses:
+        '200': { $ref: '#/components/responses/XlsxFile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /admin/elections/{id}/export/voted:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [admin]
+      operationId: exportVotedVoters
+      x-roles: [ADMIN]
+      responses:
+        '200': { $ref: '#/components/responses/XlsxFile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /admin/elections/{id}/export/not-voted:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [admin]
+      operationId: exportNotVotedVoters
+      x-roles: [ADMIN]
+      responses:
+        '200': { $ref: '#/components/responses/XlsxFile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /admin/elections/{id}/results:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [admin]
+      operationId: getElectionResultsAdmin
+      summary: Aggregate results, available only after the election closes
+      x-roles: [ADMIN]
+      responses:
+        '200':
+          description: Results
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResultsEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResultsNotAvailable' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /elections/current:
+    get:
+      tags: [voter]
+      operationId: listCurrentElections
+      summary: Elections the voter is eligible for (any status)
+      x-roles: [VOTER]
+      x-pending-approval: true
+      responses:
+        '200':
+          description: Eligible elections
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ElectionListEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /elections/{id}/candidates:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [voter]
+      operationId: listElectionCandidatesVoter
+      x-roles: [VOTER]
+      responses:
+        '200':
+          description: Candidates (never vote counts)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CandidateListEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/NotEligible' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /elections/{id}/vote/status:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [voter]
+      operationId: getVoteStatus
+      x-roles: [VOTER]
+      responses:
+        '200':
+          description: Whether the voter has voted (never which candidate)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/VoteStatus' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/NotEligible' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /elections/{id}/vote:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [voter]
+      operationId: castVote
+      summary: Cast exactly one vote (transactional; see master file "Voting transaction")
+      x-roles: [VOTER]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CastVoteRequest' }
+      responses:
+        '200':
+          description: Vote recorded
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [hasVoted]
+                        properties:
+                          hasVoted: { type: boolean, enum: [true] }
+        '400': { $ref: '#/components/responses/InvalidCandidateOrValidation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/NotEligible' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/VoteConflict' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /elections/{id}/results:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [voter]
+      operationId: getElectionResultsVoter
+      x-roles: [VOTER]
+      responses:
+        '200':
+          description: Aggregate results after close
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResultsEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResultsNotAvailable' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Signature, expiry, tokenVersion and current account/organization status are verified per request.
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    ValidationError:
+      description: VALIDATION_ERROR (details.issues lists field problems)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    InvalidCredentials:
+      description: INVALID_CREDENTIALS (same response for unknown user and wrong password)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    Unauthorized:
+      description: UNAUTHORIZED (missing, invalid, expired or revoked token)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    Forbidden:
+      description: FORBIDDEN (role or tenant mismatch) or ORGANIZATION_SUSPENDED
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    OrganizationSuspended:
+      description: ORGANIZATION_SUSPENDED or FORBIDDEN (inactive account)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    NotFound:
+      description: NOT_FOUND (also returned for resources of other tenants)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    OtpFailure:
+      description: |
+        OTP_INVALID (details.attemptsRemaining), OTP_EXPIRED, or OTP_ATTEMPTS_EXCEEDED.
+        PROPOSED: all three use HTTP 401; after EXPIRED/ATTEMPTS_EXCEEDED the client must log in again.
+      x-pending-approval: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    OtpRateLimited:
+      description: OTP_RATE_LIMITED (details.retryAfterSeconds; Retry-After header set)
+      headers:
+        Retry-After:
+          schema: { type: integer, minimum: 1 }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    SmsDeliveryFailed:
+      description: SMS_DELIVERY_FAILED (no credentials or codes are revealed in the response)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    ElectionFrozen:
+      description: |
+        PROPOSED: election already started, so schedule/candidates/eligibility are frozen.
+        Uses VALIDATION_ERROR with details.reason = "ELECTION_FROZEN" (no dedicated code in the approved list).
+      x-pending-approval: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    ResultsNotAvailable:
+      description: RESULTS_NOT_AVAILABLE (election not closed) or FORBIDDEN/NOT_ELIGIBLE
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    NotEligible:
+      description: NOT_ELIGIBLE or FORBIDDEN
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    InvalidCandidateOrValidation:
+      description: INVALID_CANDIDATE (not in this election) or VALIDATION_ERROR
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    VoteConflict:
+      description: ALREADY_VOTED or ELECTION_NOT_ACTIVE (before start or after end, server time)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    InternalError:
+      description: INTERNAL_ERROR (no internals disclosed)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    XlsxFile:
+      description: Binary XLSX download; text cells are formula-injection-escaped
+      headers:
+        Content-Disposition:
+          schema: { type: string }
+      content:
+        application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+          schema: { type: string, format: binary }
+
+  schemas:
+    Role:
+      type: string
+      enum: [SUPER_ADMIN, ADMIN, VOTER]
+    OrganizationType:
+      type: string
+      enum: [COMPANY, COMMUNITY, ASSOCIATION]
+    BillingModel:
+      type: string
+      enum: [PAID, FREE]
+      description: COMPANY → PAID; COMMUNITY and ASSOCIATION → FREE.
+    OrganizationStatus:
+      type: string
+      enum: [ACTIVE, SUSPENDED]
+    ElectionStatus:
+      type: string
+      enum: [UPCOMING, ACTIVE, CLOSED]
+      description: Derived from server time; never stored.
+    ErrorCode:
+      type: string
+      enum:
+        - INVALID_CREDENTIALS
+        - OTP_INVALID
+        - OTP_EXPIRED
+        - OTP_ATTEMPTS_EXCEEDED
+        - OTP_RATE_LIMITED
+        - UNAUTHORIZED
+        - FORBIDDEN
+        - ORGANIZATION_SUSPENDED
+        - VALIDATION_ERROR
+        - NOT_FOUND
+        - ELECTION_NOT_ACTIVE
+        - RESULTS_NOT_AVAILABLE
+        - ALREADY_VOTED
+        - NOT_ELIGIBLE
+        - INVALID_CANDIDATE
+        - SMS_DELIVERY_FAILED
+        - INTERNAL_ERROR
+
+    SuccessEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data: { type: object }
+    ErrorEnvelope:
+      type: object
+      required: [success, error]
+      properties:
+        success: { type: boolean, enum: [false] }
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { $ref: '#/components/schemas/ErrorCode' }
+            message: { type: string }
+            details:
+              type: object
+              description: Optional machine-readable metadata (issues, attemptsRemaining, retryAfterSeconds, reason).
+              properties:
+                attemptsRemaining: { type: integer, minimum: 0, maximum: 2 }
+                retryAfterSeconds: { type: integer, minimum: 1 }
+                reason: { type: string }
+                issues:
+                  type: array
+                  items:
+                    type: object
+                    required: [path, message]
+                    properties:
+                      path: { type: string }
+                      message: { type: string }
+
+    Health:
+      type: object
+      required: [status, service]
+      properties:
+        status: { type: string, enum: [ok] }
+        service: { type: string, enum: [amanvote-backend] }
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      additionalProperties: false
+      properties:
+        username: { type: string, minLength: 1, maxLength: 64 }
+        password: { type: string, minLength: 1, maxLength: 128 }
+    VerifyOtpRequest:
+      type: object
+      required: [challengeId, code]
+      additionalProperties: false
+      properties:
+        challengeId: { type: string, format: uuid }
+        code: { type: string, pattern: '^[0-9]{6}$' }
+    ResendOtpRequest:
+      type: object
+      required: [challengeId]
+      additionalProperties: false
+      properties:
+        challengeId: { type: string, format: uuid }
+    OtpChallenge:
+      type: object
+      required: [requiresOtp, challengeId, expiresIn, attemptsRemaining, maskedPhone]
+      properties:
+        requiresOtp: { type: boolean, enum: [true] }
+        challengeId: { type: string, format: uuid }
+        expiresIn: { type: integer, enum: [120], description: Seconds }
+        attemptsRemaining: { type: integer, minimum: 0, maximum: 2 }
+        maskedPhone: { type: string, example: '+9665*****123' }
+    TokenLogin:
+      type: object
+      required: [requiresOtp, token, user]
+      properties:
+        requiresOtp: { type: boolean, enum: [false] }
+        token: { type: string }
+        user: { $ref: '#/components/schemas/AuthUser' }
+    AuthToken:
+      type: object
+      required: [token, user]
+      properties:
+        token: { type: string }
+        user: { $ref: '#/components/schemas/AuthUser' }
+    AuthUser:
+      type: object
+      required: [id, fullName, role, organizationId]
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        organizationId: { type: string, format: uuid, nullable: true }
+
+    Organization:
+      type: object
+      required: [id, name, type, billingModel, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { $ref: '#/components/schemas/OrganizationType' }
+        billingModel: { $ref: '#/components/schemas/BillingModel' }
+        status: { $ref: '#/components/schemas/OrganizationStatus' }
+        createdAt: { type: string, format: date-time }
+    CreateOrganizationRequest:
+      type: object
+      required: [name, type, billingModel]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 2, maxLength: 200 }
+        type: { $ref: '#/components/schemas/OrganizationType' }
+        billingModel: { $ref: '#/components/schemas/BillingModel' }
+    UpdateOrganizationRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 2, maxLength: 200 }
+        type: { $ref: '#/components/schemas/OrganizationType' }
+        billingModel: { $ref: '#/components/schemas/BillingModel' }
+        status: { $ref: '#/components/schemas/OrganizationStatus' }
+    CreateAdminRequest:
+      type: object
+      required: [fullName, username, phoneNumber, password]
+      additionalProperties: false
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 200 }
+        username: { type: string, minLength: 3, maxLength: 64 }
+        phoneNumber: { type: string, description: E.164 }
+        password: { type: string, minLength: 12, maxLength: 128 }
+    AdminAccount:
+      type: object
+      required: [id, fullName, username, phoneNumber, role, organizationId]
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string }
+        username: { type: string }
+        phoneNumber: { type: string }
+        role: { type: string, enum: [ADMIN] }
+        organizationId: { type: string, format: uuid }
+    SuperAdminDashboard:
+      type: object
+      required: [organizationCount, activeOrganizationCount, suspendedOrganizationCount, adminCount, organizationsByType]
+      properties:
+        organizationCount: { type: integer, minimum: 0 }
+        activeOrganizationCount: { type: integer, minimum: 0 }
+        suspendedOrganizationCount: { type: integer, minimum: 0 }
+        adminCount: { type: integer, minimum: 0 }
+        organizationsByType:
+          type: object
+          required: [COMPANY, COMMUNITY, ASSOCIATION]
+          properties:
+            COMPANY: { type: integer, minimum: 0 }
+            COMMUNITY: { type: integer, minimum: 0 }
+            ASSOCIATION: { type: integer, minimum: 0 }
+
+    Election:
+      type: object
+      required: [id, title, startAt, endAt, timezone, status]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        timezone: { type: string, example: Asia/Riyadh }
+        status: { $ref: '#/components/schemas/ElectionStatus' }
+    CreateElectionRequest:
+      type: object
+      required: [title, startAt, endAt, timezone]
+      additionalProperties: false
+      description: endAt must be after startAt; startAt must be in the future.
+      properties:
+        title: { type: string, minLength: 2, maxLength: 200 }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        timezone: { type: string, description: IANA timezone, example: Asia/Riyadh }
+    UpdateElectionRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 2, maxLength: 200 }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        timezone: { type: string }
+    ElectionEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              required: [election]
+              properties:
+                election: { $ref: '#/components/schemas/Election' }
+    ElectionListEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              required: [elections]
+              properties:
+                elections:
+                  type: array
+                  items: { $ref: '#/components/schemas/Election' }
+
+    Candidate:
+      type: object
+      required: [id, fullName, description, photoUrl]
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string }
+        description: { type: string }
+        photoUrl: { type: string, format: uri, nullable: true }
+    CreateCandidateRequest:
+      type: object
+      required: [fullName, description]
+      additionalProperties: false
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 200 }
+        description: { type: string, maxLength: 2000 }
+        photoUrl: { type: string, format: uri, nullable: true, description: https only }
+    UpdateCandidateRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 200 }
+        description: { type: string, maxLength: 2000 }
+        photoUrl: { type: string, format: uri, nullable: true }
+    CandidateEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              required: [candidate]
+              properties:
+                candidate: { $ref: '#/components/schemas/Candidate' }
+    CandidateListEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              required: [candidates]
+              properties:
+                candidates:
+                  type: array
+                  items: { $ref: '#/components/schemas/Candidate' }
+
+    Voter:
+      type: object
+      required: [id, fullName, username, nationalId, phoneNumber, hasVoted]
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string }
+        username: { type: string }
+        nationalId: { type: string, nullable: true }
+        phoneNumber: { type: string, nullable: true, description: E.164 }
+        hasVoted: { type: boolean }
+    ImportResult:
+      type: object
+      required: [importedCount, skippedCount, errors]
+      properties:
+        importedCount: { type: integer, minimum: 0 }
+        skippedCount: { type: integer, minimum: 0 }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [row, message]
+            properties:
+              row: { type: integer, minimum: 1 }
+              message: { type: string }
+    SendCredentialsRequest:
+      type: object
+      additionalProperties: false
+      description: |
+        PROPOSED. voterIds omitted → all eligible voters of the election. Each send generates a new
+        password (old one invalidated) because plaintext credentials are never stored.
+      properties:
+        voterIds:
+          type: array
+          minItems: 1
+          maxItems: 5000
+          items: { type: string, format: uuid }
+    SendCredentialsResult:
+      type: object
+      required: [requestedCount, sentCount, failedCount, failures]
+      properties:
+        requestedCount: { type: integer, minimum: 0 }
+        sentCount: { type: integer, minimum: 0 }
+        failedCount: { type: integer, minimum: 0 }
+        failures:
+          type: array
+          items:
+            type: object
+            required: [voterId, code]
+            properties:
+              voterId: { type: string, format: uuid }
+              code: { type: string, enum: [SMS_DELIVERY_FAILED] }
+    ResetPasswordResult:
+      type: object
+      required: [voterId, smsStatus]
+      properties:
+        voterId: { type: string, format: uuid }
+        smsStatus: { type: string, enum: [SENT] }
+
+    Dashboard:
+      type: object
+      required: [eligibleVoters, votedCount, notVotedCount, participationRate, candidateCount]
+      properties:
+        eligibleVoters: { type: integer, minimum: 0 }
+        votedCount: { type: integer, minimum: 0 }
+        notVotedCount: { type: integer, minimum: 0 }
+        participationRate: { type: number, minimum: 0, maximum: 100 }
+        candidateCount: { type: integer, minimum: 0 }
+    AdminDashboard:
+      type: object
+      required: [election, stats]
+      properties:
+        election:
+          allOf:
+            - $ref: '#/components/schemas/Election'
+          nullable: true
+        stats: { $ref: '#/components/schemas/Dashboard' }
+
+    CastVoteRequest:
+      type: object
+      required: [candidateId]
+      additionalProperties: false
+      properties:
+        candidateId: { type: string, format: uuid }
+    VoteStatus:
+      type: object
+      required: [hasVoted]
+      properties:
+        hasVoted: { type: boolean }
+    Results:
+      type: object
+      required: [electionId, totalVotes, candidates]
+      description: Zero votes → totalVotes 0 and every percentage 0. Ties are returned as equal counts; no winner field.
+      properties:
+        electionId: { type: string, format: uuid }
+        totalVotes: { type: integer, minimum: 0 }
+        candidates:
+          type: array
+          items:
+            type: object
+            required: [id, fullName, voteCount, percentage]
+            properties:
+              id: { type: string, format: uuid }
+              fullName: { type: string }
+              voteCount: { type: integer, minimum: 0 }
+              percentage: { type: number, minimum: 0, maximum: 100 }
+    ResultsEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data: { $ref: '#/components/schemas/Results' }

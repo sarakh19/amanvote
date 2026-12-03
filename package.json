@@ -1,0 +1,29 @@
+{
+  "name": "amanvote",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AmanVote — Arabic RTL multi-tenant election platform (root orchestration only; no dependencies, no workspaces).",
+  "type": "module",
+  "engines": {
+    "node": "22.16.0",
+    "npm": "10.9.2"
+  },
+  "packageManager": "npm@10.9.2",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "dev": "node scripts/dev.mjs",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "build": "npm run build:backend && npm run build:frontend",
+    "build:frontend": "npm --prefix frontend run build",
+    "build:backend": "npm --prefix backend run build",
+    "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
+    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
+    "format:check": "npm --prefix backend run format:check && npm --prefix frontend run format:check",
+    "test": "npm --prefix backend run test && npm --prefix frontend run test",
+    "check:contracts": "node scripts/check-contracts.mjs",
+    "db:validate": "npm --prefix backend run db:validate",
+    "db:generate": "npm --prefix backend run db:generate"
+  }
+}

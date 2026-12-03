@@ -1,0 +1,14 @@
+{
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" },
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  "typescript.tsdk": "frontend/node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "eslint.workingDirectories": ["frontend", "backend"],
+  "tailwindCSS.experimental.configFile": "frontend/tailwind.config.ts",
+  "[prisma]": { "editor.defaultFormatter": "Prisma.prisma" },
+  "files.exclude": { "**/node_modules": true, "**/dist": true },
+  "search.exclude": { "**/package-lock.json": true }
+}

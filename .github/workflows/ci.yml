@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [integration, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# No production credentials. Prisma validate/generate only needs a syntactically valid URL; nothing connects.
+env:
+  DATABASE_URL: postgresql://ci:ci@localhost:5432/ci_placeholder
+  DIRECT_URL: postgresql://ci:ci@localhost:5432/ci_placeholder
+  NPM_PINNED: 10.9.2
+
+jobs:
+  backend:
+    name: Backend (prisma, build, typecheck, lint, test, contracts)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Verify pinned toolchain
+        run: |
+          test "$(node --version)" = "v$(cat ../.nvmrc)"
+          test "$(npm --version)" = "$NPM_PINNED"
+      - run: npm ci --no-audit
+      - run: npm run db:validate
+      - run: npm run db:generate
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - name: Contract check
+        working-directory: .
+        run: npm run check:contracts
+      - name: Dependency audit (report only, never auto-fix)
+        run: npm audit --omit=dev || true
+
+  frontend:
+    name: Frontend (build, typecheck, lint, test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Verify pinned toolchain
+        run: |
+          test "$(node --version)" = "v$(cat ../.nvmrc)"
+          test "$(npm --version)" = "$NPM_PINNED"
+      - run: npm ci --no-audit
+      - run: npm run build
+        env:
+          VITE_API_URL: http://localhost:5000/api
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - name: Dependency audit (report only, never auto-fix)
+        run: npm audit --omit=dev || true
+
+  secrets-hygiene:
+    name: No env files or secrets committed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject tracked env files
+        run: |
+          tracked=$(git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$' || true)
+          if [ -n "$tracked" ]; then echo "Tracked env files: $tracked"; exit 1; fi
+      - name: Reject spreadsheets outside synthetic test fixtures
+        run: |
+          sheets=$(git ls-files | grep -Ei '\.(xlsx|xls|csv)$' | grep -v 'tests/fixtures/synthetic-' || true)
+          if [ -n "$sheets" ]; then echo "Spreadsheets committed: $sheets"; exit 1; fi

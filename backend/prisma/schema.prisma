@@ -1,0 +1,199 @@
+// AmanVote baseline schema — contract in docs/AMANVOTE_MASTER.md ("Database contract").
+// Owner: database developer (feature/database). Changes to this file must be shared early with backend.
+//
+// Constraints Prisma cannot express are REQUIRED in the first reviewed migration (see master file,
+// "Required SQL constraints"): role/organization check, endAt > startAt, attempts 0–2,
+// billingModel/type consistency.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  VOTER
+}
+
+enum OrganizationType {
+  COMPANY
+  COMMUNITY
+  ASSOCIATION
+}
+
+enum BillingModel {
+  PAID
+  FREE
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum SmsPurpose {
+  CREDENTIALS
+  PASSWORD_RESET
+  OTP
+}
+
+enum SmsStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+model Organization {
+  id           String             @id @default(uuid()) @db.Uuid
+  name         String
+  type         OrganizationType
+  billingModel BillingModel
+  status       OrganizationStatus @default(ACTIVE)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @db.Timestamptz(3)
+
+  users     User[]
+  elections Election[]
+  auditLogs AuditLog[]
+
+  @@index([status])
+}
+
+model User {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String?  @db.Uuid
+  fullName       String
+  username       String   @unique
+  nationalId     String?
+  phoneNumber    String?
+  passwordHash   String
+  role           Role
+  isActive       Boolean  @default(true)
+  tokenVersion   Int      @default(0)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  organization   Organization?        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  participations VoterParticipation[]
+  otpChallenges  OtpChallenge[]
+  smsDeliveries  SmsDelivery[]
+  auditLogs      AuditLog[]
+
+  // Target for tenant-consistent composite foreign keys.
+  @@unique([id, organizationId])
+  // PostgreSQL treats NULLs as distinct, so this only constrains users that have a nationalId.
+  @@unique([organizationId, nationalId])
+  @@index([organizationId, role])
+}
+
+model Election {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  title          String
+  startAt        DateTime @db.Timestamptz(3)
+  endAt          DateTime @db.Timestamptz(3)
+  timezone       String   @default("Asia/Riyadh")
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  candidates     Candidate[]
+  participations VoterParticipation[]
+  ballots        Ballot[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, startAt])
+}
+
+model Candidate {
+  id             String  @id @default(uuid()) @db.Uuid
+  organizationId String  @db.Uuid
+  electionId     String  @db.Uuid
+  fullName       String
+  description    String
+  photoUrl       String?
+
+  election Election @relation(fields: [electionId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  ballots  Ballot[]
+
+  @@unique([id, electionId, organizationId])
+  @@index([electionId])
+}
+
+model VoterParticipation {
+  id             String  @id @default(uuid()) @db.Uuid
+  organizationId String  @db.Uuid
+  electionId     String  @db.Uuid
+  userId         String  @db.Uuid
+  hasVoted       Boolean @default(false)
+
+  election Election @relation(fields: [electionId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  user     User     @relation(fields: [userId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([electionId, userId])
+  @@index([organizationId, electionId, hasVoted])
+  @@index([userId])
+}
+
+// Anonymous ballot: no voter identifier, no relation to User, no precise timestamp.
+model Ballot {
+  id             String @id @default(uuid()) @db.Uuid
+  organizationId String @db.Uuid
+  electionId     String @db.Uuid
+  candidateId    String @db.Uuid
+
+  election  Election  @relation(fields: [electionId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  candidate Candidate @relation(fields: [candidateId, electionId, organizationId], references: [id, electionId, organizationId], onDelete: Restrict)
+
+  @@index([electionId, candidateId])
+}
+
+model OtpChallenge {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @db.Uuid
+  codeHash      String
+  expiresAt     DateTime  @db.Timestamptz(3)
+  attempts      Int       @default(0)
+  consumedAt    DateTime? @db.Timestamptz(3)
+  invalidatedAt DateTime? @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// Never stores choices.
+model AuditLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  actorId        String?  @db.Uuid
+  organizationId String?  @db.Uuid
+  action         String
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  actor        User?         @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+// Never stores message bodies, passwords or OTP codes.
+model SmsDelivery {
+  id                String     @id @default(uuid()) @db.Uuid
+  userId            String     @db.Uuid
+  purpose           SmsPurpose
+  status            SmsStatus
+  providerMessageId String?
+  createdAt         DateTime   @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+}

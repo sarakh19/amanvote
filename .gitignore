@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+
+# Builds
+dist/
+build/
+*.tsbuildinfo
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.vitest/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Environment files (only *.env.example is committed)
+.env
+.env.*
+!.env.example
+
+# Secrets and keys
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+id_rsa*
+secrets/
+
+# Real voter imports and credential exports (never commit)
+*.xlsx
+*.xls
+*.csv
+imports/
+exports/
+credentials/
+!**/tests/fixtures/synthetic-*.xlsx
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Local tooling
+.claude/settings.local.json

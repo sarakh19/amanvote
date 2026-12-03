@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-surface text-primary font-arabic antialiased;
+    font-size: 100%;
+  }
+  body {
+    @apply min-h-screen text-voter-sm;
+  }
+  :focus-visible {
+    @apply outline outline-4 outline-offset-2 outline-gold;
+  }
+  [lang='en'] {
+    @apply font-latin;
+  }
+}

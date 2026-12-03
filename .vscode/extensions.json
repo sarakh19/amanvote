@@ -1,0 +1,13 @@
+{
+  "recommendations": [
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "Prisma.prisma",
+    "bradlc.vscode-tailwindcss",
+    "editorconfig.editorconfig",
+    "42Crunch.vscode-openapi",
+    "hediet.vscode-drawio",
+    "anthropic.claude-code",
+    "openai.chatgpt"
+  ]
+}

@@ -1,0 +1,14 @@
+# Only verified GitHub usernames may appear here (docs/AMANVOTE_MASTER.md).
+# Verified 2026-12-03: @sarakh19 (repository owner / project lead).
+# TODO(integration lead): add each developer's VERIFIED username to their owned paths, e.g.
+#   /frontend/          @<frontend-username>
+#   /backend/src/       @<backend-username>
+#   /backend/prisma/    @<database-username>
+
+*                       @sarakh19
+/docs/                  @sarakh19
+/scripts/               @sarakh19
+/.github/               @sarakh19
+/frontend/              @sarakh19
+/backend/               @sarakh19
+/backend/prisma/        @sarakh19
