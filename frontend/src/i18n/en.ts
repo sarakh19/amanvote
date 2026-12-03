@@ -1,6 +1,8 @@
 import type { ar } from './ar';
 
 export const en: typeof ar = {
+  footerLanguage: 'Footer language',
+  participationFraction: '{voted} of {eligible} voters',
   enterUsername: 'Enter your username',
   switchLanguage: 'Change language',
   otherLanguage: 'العربية',

@@ -1,5 +1,7 @@
 // Arabic is the canonical catalog. Values intentionally infer as string.
 export const ar = {
+  footerLanguage: 'لغة التذييل',
+  participationFraction: '{voted} من {eligible} ناخب',
   enterUsername: 'أدخل اسم المستخدم',
   switchLanguage: 'تغيير اللغة',
   otherLanguage: 'English',
