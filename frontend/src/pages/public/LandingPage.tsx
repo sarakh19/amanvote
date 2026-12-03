@@ -62,9 +62,6 @@ export function LandingPage() {
         <section className="av-hero" aria-labelledby="av-title">
           <div className="av-container av-hero-inner">
             <div className="av-hero-copy">
-              <div style={{ marginBottom: 20 }}>
-                <AmanVoteLogo size="lg" />
-              </div>
               <p className="av-eyebrow">{t('secureOnlineVotingPlatform')}</p>
               <h1 id="av-title">
                 {t('yourVoteIsATrust')}
@@ -163,11 +160,35 @@ export function LandingPage() {
         </section>
       </main>
       <footer className="av-footer">
+        <div className="av-container av-footer-grid">
+          <div className="av-footer-brand">
+            <AmanVoteLogo size="md" variant="light" />
+            <h3>{t('yourVoteIsATrustYourPrivacy')}</h3>
+            <p>{t('yourOrganizationSElectionsFromAnywhereWith')}</p>
+          </div>
+          <nav aria-label={t('mainNavigation')}>
+            <h3>{t('howItWorks2')}</h3>
+            <a href="#how" onClick={scrollToSection}>
+              {t('fourSimpleSteps')}
+            </a>
+            <a href="#privacy" onClick={scrollToSection}>
+              {t('yourPrivacyIsARight')}
+            </a>
+            <Link to="/login">{t('login')}</Link>
+          </nav>
+          <div className="av-footer-contact">
+            <h3>{t('contactUs2')}</h3>
+            <a href="mailto:info@amanvote.app" dir="ltr">
+              info@amanvote.app
+            </a>
+            <LanguageSwitch light label={t('footerLanguage')} />
+          </div>
+        </div>
         <div className="av-container av-footer-inner">
           <span dir="ltr" lang="en">
             <AmanVoteLogo size="sm" variant="light" /> © 2026
           </span>
-          <span>{t('yourVoteIsATrustYourPrivacy')}</span>
+          <span>{t('secureOnlineVotingPlatform')}</span>
         </div>
       </footer>
     </div>
@@ -198,7 +219,17 @@ function HeroIllustration() {
       <polygon points="136,82 150,75 164,82 150,89" fill="#2B1B4F" />
       <g transform="translate(112 118) skewY(26.5)">
         <rect width="30" height="18" rx="3" fill="#E9B949" />
-        <text x="15" y="13" textAnchor="middle" fontSize="9" fontWeight="700" fill="#2B1B4F">
+        <text
+          x="15"
+          y="13"
+          textAnchor="middle"
+          fontSize="9"
+          fontWeight="700"
+          fill="#2B1B4F"
+          direction="ltr"
+          fontFamily="Inter, sans-serif"
+          letterSpacing=".5"
+        >
           {t('ballotLabel')}
         </text>
       </g>
