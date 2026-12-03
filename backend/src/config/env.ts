@@ -65,6 +65,17 @@ const envSchema = z
 
 export type Env = z.infer<typeof envSchema>;
 
+let cachedEnv: Env | undefined;
+
+/**
+ * Validated process environment, loaded once on first use. Services read secrets through this at
+ * request time so `createApp()` stays usable in tests without a full configuration.
+ */
+export function getEnv(): Env {
+  cachedEnv ??= loadEnv();
+  return cachedEnv;
+}
+
 /** Parses and validates environment variables. Error output lists variable names only, never values. */
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const result = envSchema.safeParse(source);
