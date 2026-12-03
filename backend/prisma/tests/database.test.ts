@@ -3,9 +3,11 @@
  * only against a disposable database that already has the migrations applied:
  *   AMANVOTE_DB_TEST=1 DATABASE_URL=... DIRECT_URL=... npx tsx --test prisma/tests/database.test.ts
  * (from backend/). The host must be local unless AMANVOTE_DB_TEST_ALLOW_REMOTE=1 is also set.
+ * The runtime-role tests create amanvote_app and give it a new random password on that database.
  */
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { castVote, VoteError, type VoteErrorCode } from '../reference/cast-vote.js';
@@ -393,8 +395,162 @@ describe('statistics', () => {
   });
 });
 
+describe('runtime role', () => {
+  let app: PrismaClient;
+  let t: Tenant;
+
+  before(async () => {
+    execFileSync(
+      'npx',
+      ['prisma', 'db', 'execute', '--file', 'prisma/sql/runtime-role.sql'].concat([
+        '--schema',
+        'prisma/schema.prisma',
+      ]),
+      { stdio: 'pipe' },
+    );
+    const password = randomBytes(32).toString('base64url');
+    await prisma.$executeRawUnsafe(`ALTER ROLE amanvote_app LOGIN PASSWORD '${password}'`);
+    const url = new URL(process.env.DATABASE_URL!);
+    url.username = 'amanvote_app';
+    url.password = password;
+    app = new PrismaClient({ datasources: { db: { url: url.toString() } } });
+    t = await createTenant(2);
+  });
+  after(() => app?.$disconnect());
+
+  it('is an unprivileged role with no memberships', async () => {
+    const [role] = await app.$queryRaw<Record<string, unknown>[]>`
+      SELECT current_user::text AS name, rolsuper, rolcreaterole, rolcreatedb, rolbypassrls,
+        rolreplication,
+        (SELECT count(*)::int FROM pg_auth_members WHERE member = r.oid) AS memberships
+      FROM pg_roles r WHERE rolname = current_user`;
+    assert.deepEqual(role, {
+      name: 'amanvote_app',
+      rolsuper: false,
+      rolcreaterole: false,
+      rolcreatedb: false,
+      rolbypassrls: false,
+      rolreplication: false,
+      memberships: 0,
+    });
+  });
+
+  it('can run the voting transaction, aggregates and allowed writes', async () => {
+    const { organizationId, electionId } = t;
+    await castVote(app, { voterId: t.voterIds[0]!, electionId, candidateId: t.candidateIds[0]! });
+    assert.equal((await electionResults(app, organizationId, electionId))?.totalVotes, 1);
+    assert.equal((await participationStats(app, organizationId, electionId))?.votedCount, 1);
+    // The voter-only trigger locks the user row, which needs UPDATE on "User".
+    const voter = await app.user.create({
+      data: {
+        organizationId,
+        fullName: 'x',
+        username: `r-${randomUUID()}`,
+        passwordHash: 'x',
+        role: 'VOTER',
+      },
+    });
+    await app.voterParticipation.create({ data: { organizationId, electionId, userId: voter.id } });
+    await app.auditLog.create({ data: { organizationId, action: 'TEST' } });
+    await app.candidate.delete({ where: { id: t.candidateIds[3]! } });
+  });
+
+  it('cannot alter ballots, protections, audit history or the schema', async () => {
+    const forbidden = [
+      'UPDATE "Ballot" SET "candidateId" = "candidateId"',
+      'DELETE FROM "Ballot"',
+      'TRUNCATE "Ballot"',
+      'ALTER TABLE "Ballot" DISABLE TRIGGER ALL',
+      'DROP TRIGGER "Ballot_immutable_row" ON "Ballot"',
+      'CREATE OR REPLACE FUNCTION "amanvote_reject_ballot_change"() RETURNS trigger ' +
+        'LANGUAGE plpgsql AS $f$ BEGIN RETURN NEW; END $f$',
+      'SET session_replication_role = replica',
+      'DROP TABLE "Ballot"',
+      'CREATE TABLE "Intruder" (id int)',
+      'UPDATE "AuditLog" SET "action" = \'x\'',
+      'DELETE FROM "AuditLog"',
+      'DELETE FROM "User"',
+      'DELETE FROM "VoterParticipation"',
+      'SELECT * FROM "_prisma_migrations"',
+    ];
+    const before = await ballots(t.electionId);
+    for (const sql of forbidden) {
+      await assert.rejects(
+        app.$executeRawUnsafe(sql),
+        /permission denied|must be owner/,
+        `expected to be refused: ${sql}`,
+      );
+    }
+    assert.equal(await ballots(t.electionId), before);
+  });
+});
+
+describe('error shapes', () => {
+  /** Prisma error class and code, printed so the backend knows what to expect. */
+  async function shape(operation: Promise<unknown>): Promise<string> {
+    try {
+      await operation;
+    } catch (error) {
+      const { name, code } = error as { name: string; code?: string };
+      return `${name} ${code ?? '(no code)'}`;
+    }
+    return 'no error';
+  }
+
+  it('reports how constraint and trigger violations reach Prisma', async (t) => {
+    const [server] = await prisma.$queryRaw<{ v: string }[]>`
+      SELECT current_setting('server_version') AS v`;
+    t.diagnostic(`PostgreSQL ${server!.v}`);
+    const { organizationId, electionId } = a;
+    const admin = await prisma.user.create({
+      data: {
+        organizationId,
+        fullName: 'x',
+        username: `e-${randomUUID()}`,
+        passwordHash: 'x',
+        role: 'ADMIN',
+      },
+    });
+    const cases: [string, () => Promise<unknown>][] = [
+      ['ballot deleteMany (trigger)', () => prisma.ballot.deleteMany({ where: { electionId } })],
+      [
+        'non-voter participation (trigger)',
+        () =>
+          prisma.voterParticipation.create({
+            data: { organizationId, electionId, userId: admin.id },
+          }),
+      ],
+      [
+        'participant role change (trigger)',
+        () => prisma.user.update({ where: { id: a.voterIds[0]! }, data: { role: 'ADMIN' } }),
+      ],
+      [
+        'CHECK violation',
+        () =>
+          prisma.organization.create({
+            data: { name: 'x', type: 'COMPANY', billingModel: 'FREE' },
+          }),
+      ],
+      [
+        'delete of candidate with ballots',
+        () => prisma.candidate.delete({ where: { id: a.candidateIds[0]! } }),
+      ],
+      ['raw ballot delete (trigger)', () => prisma.$executeRaw`DELETE FROM "Ballot"`],
+    ];
+    for (const [label, run] of cases) {
+      const result = await shape(run());
+      assert.notEqual(result, 'no error', label);
+      t.diagnostic(`${label}: ${result}`);
+    }
+  });
+});
+
 describe('synthetic load', () => {
   it('700 voters vote with bounded concurrency', async (t) => {
+    const [server] = await prisma.$queryRaw<{ v: string }[]>`
+      SELECT current_setting('server_version') AS v`;
+    const host = new URL(process.env.DATABASE_URL!).hostname;
+    t.diagnostic(`PostgreSQL ${server!.v} at ${host.endsWith('.neon.tech') ? 'Neon' : host}`);
     const tenant = await createTenant(700);
     const queue = tenant.voterIds.map((voterId, i) => ({
       voterId,
