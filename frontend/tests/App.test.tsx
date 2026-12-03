@@ -10,7 +10,9 @@ describe('foundation routes', () => {
         <AppRoutes />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('أمان فوت');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      /صوتك أمانة،\s*وخصوصيتك حق\./,
+    );
     expect(screen.getByText('صوتك أمانة، وخصوصيتك حق.')).toBeInTheDocument();
   });
 

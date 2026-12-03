@@ -20,7 +20,9 @@ test('mobile navigation supports keyboard focus and font enlargement', async ({ 
     true,
   );
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'أمان فوت', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: /صوتك أمانة،\s*وخصوصيتك حق\./ }),
+  ).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
