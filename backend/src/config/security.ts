@@ -33,3 +33,19 @@ export const RATE_LIMITS = {
   resendOtpPerIp: { windowSeconds: 15 * 60, limit: 10 },
   smsActionsPerUser: { windowSeconds: 15 * 60, limit: 20 },
 } as const;
+
+/** Voter import. File size follows the OpenAPI proposal (2 MiB); row cap matches voterIds maxItems. PROPOSED. */
+export const IMPORT_MAX_FILE_BYTES = 2 * 1024 * 1024;
+export const IMPORT_MAX_ROWS = 5000;
+
+/**
+ * Generated voter credentials. PROPOSED: 10 characters from a 31-symbol alphabet without look-alike
+ * characters (~49 bits), chosen for elderly users typing on phones; online guessing is limited by
+ * rate limits and the SMS OTP.
+ */
+export const VOTER_PASSWORD_LENGTH = 10;
+export const CREDENTIAL_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+export const VOTER_USERNAME_RANDOM_LENGTH = 10;
+
+/** Parallel bcrypt + SMS operations when sending credentials to many voters. PROPOSED. */
+export const CREDENTIAL_SEND_CONCURRENCY = 4;

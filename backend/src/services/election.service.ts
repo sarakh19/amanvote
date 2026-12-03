@@ -15,7 +15,24 @@ export const electionSelect = {
   timezone: true,
 } satisfies Prisma.ElectionSelect;
 
-type ElectionRow = Prisma.ElectionGetPayload<{ select: typeof electionSelect }>;
+export type ElectionRow = Prisma.ElectionGetPayload<{ select: typeof electionSelect }>;
+
+/**
+ * Election of the given organization, or NOT_FOUND (also for other tenants' elections).
+ * Accepts the client or a transaction client.
+ */
+export async function findOwnedElection(
+  db: Pick<Prisma.TransactionClient, 'election'>,
+  organizationId: string,
+  electionId: string,
+): Promise<ElectionRow> {
+  const election = await db.election.findFirst({
+    where: { id: electionId, organizationId },
+    select: electionSelect,
+  });
+  if (!election) throw notFound();
+  return election;
+}
 
 export function toElectionDto(election: ElectionRow, now: Date = new Date()) {
   return {

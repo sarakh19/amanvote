@@ -54,6 +54,24 @@ export const otpAttemptsExceeded = (): AppError =>
     attemptsRemaining: 0,
   });
 
+/** Voter is not on the election's participation list. */
+export const notEligible = (): AppError =>
+  new AppError(403, 'NOT_ELIGIBLE', 'You are not eligible for this election');
+
+/** Vote outside [startAt, endAt) by server time. */
+export const electionNotActive = (): AppError =>
+  new AppError(409, 'ELECTION_NOT_ACTIVE', 'Voting is not open for this election');
+
+export const alreadyVoted = (): AppError =>
+  new AppError(409, 'ALREADY_VOTED', 'You have already voted in this election');
+
+export const invalidCandidate = (): AppError =>
+  new AppError(400, 'INVALID_CANDIDATE', 'Candidate does not belong to this election');
+
+/** Results exist only after the election closes. */
+export const resultsNotAvailable = (): AppError =>
+  new AppError(403, 'RESULTS_NOT_AVAILABLE', 'Results are available after the election closes');
+
 /** Never reveals credentials, codes or provider details. */
 export const smsDeliveryFailed = (): AppError =>
   new AppError(502, 'SMS_DELIVERY_FAILED', 'The SMS could not be delivered');

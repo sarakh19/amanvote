@@ -15,7 +15,12 @@ export type AuditAction =
   | 'ELECTION_UPDATED'
   | 'CANDIDATE_CREATED'
   | 'CANDIDATE_UPDATED'
-  | 'CANDIDATE_DELETED';
+  | 'CANDIDATE_DELETED'
+  | 'VOTERS_IMPORTED'
+  | 'VOTER_CREDENTIALS_SENT'
+  | 'VOTER_PASSWORD_RESET'
+  | 'VOTERS_EXPORTED';
+// Votes are deliberately never audited: a per-voter timestamp could be correlated with ballots.
 
 /** Accepts the client or a transaction client. */
 type AuditDb = Pick<PrismaClient, 'auditLog'>;

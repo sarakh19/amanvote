@@ -4,6 +4,7 @@ import type { CreateCandidateInput, UpdateCandidateInput } from '../schemas/cand
 import { computeElectionStatus } from '../utils/election.js';
 import { electionFrozen, notFound } from '../utils/errors.js';
 import { recordAudit } from './audit.service.js';
+import { findOwnedElection } from './election.service.js';
 
 /**
  * ADMIN candidate management. Scoped by the token's organization; candidates of other tenants are
@@ -16,19 +17,6 @@ const candidateSelect = {
   description: true,
   photoUrl: true,
 } satisfies Prisma.CandidateSelect;
-
-async function findOwnedElection(
-  db: Pick<Prisma.TransactionClient, 'election'>,
-  organizationId: string,
-  electionId: string,
-) {
-  const election = await db.election.findFirst({
-    where: { id: electionId, organizationId },
-    select: { id: true, startAt: true, endAt: true },
-  });
-  if (!election) throw notFound();
-  return election;
-}
 
 export async function listCandidates(organizationId: string, electionId: string) {
   const prisma = getPrisma();
