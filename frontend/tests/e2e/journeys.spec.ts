@@ -45,8 +45,8 @@ test('voter completes OTP, selection and confirmation, then cannot vote again', 
   await page.getByRole('button', { name: 'اختيار المرشح', exact: true }).first().click();
   await page.getByRole('button', { name: 'متابعة لمراجعة الاختيار' }).click();
   await page.getByRole('button', { name: 'تأكيد التصويت', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'تم تسجيل صوتك بنجاح' })).toBeVisible();
-  await page.getByRole('link', { name: 'العودة إلى انتخاباتي' }).click();
+  await expect(page.getByRole('heading', { name: 'صوتك مختوم ومحفوظ' })).toBeVisible();
+  await page.getByRole('link', { name: 'العودة للرئيسية' }).click();
   await expect(page.getByText('تم تسجيل مشاركتك في هذه الانتخابات.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'استعراض المرشحين والتصويت' })).toHaveCount(0);
   await page.getByRole('link', { name: 'عرض النتائج' }).click();

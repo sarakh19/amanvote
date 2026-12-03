@@ -1,6 +1,9 @@
 import type { ar } from './ar';
 
 export const en: typeof ar = {
+  sealedVoteTitle: 'Your vote is sealed and secure',
+  sealedVoteDescription:
+    'Your vote has been recorded successfully and privately. Results appear after the election ends.',
   footerLanguage: 'Footer language',
   participationFraction: '{voted} of {eligible} voters',
   enterUsername: 'Enter your username',

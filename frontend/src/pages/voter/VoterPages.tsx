@@ -3,7 +3,8 @@ import { useI18n } from '../../i18n/I18nContext';
 import { date, useResource } from '../../hooks/resources';
 import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Check, CheckCheck, ShieldCheck, Vote } from 'lucide-react';
+import { Check, ShieldCheck, Vote } from 'lucide-react';
+import { VoteSuccess } from '../../components/VoteSuccess';
 import { Button } from '../../components/common/Button';
 import {
   Avatar,
@@ -165,23 +166,7 @@ export function VotingPage() {
       lock.current = false;
     }
   }
-  if (success)
-    return (
-      <section className="panel vote-success">
-        <div className="success-emblem">
-          <CheckCheck size={54} />
-        </div>
-        <span className="eyebrow">{t('thankYouForParticipating')}</span>
-        <h1>{t('yourVoteWasRecordedSuccessfully')}</h1>
-        <p>{t('yourParticipationIsCompleteResultsWillBe')}</p>
-        <Link className="action" to="/voter">
-          {t('backToMyElections')}
-        </Link>
-        <button className="text-button" onClick={logout}>
-          {t('logout')}
-        </button>
-      </section>
-    );
+  if (success) return <VoteSuccess onLogout={logout} />;
   if (!resource.data)
     return (
       <>

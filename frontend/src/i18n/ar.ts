@@ -1,5 +1,7 @@
 // Arabic is the canonical catalog. Values intentionally infer as string.
 export const ar = {
+  sealedVoteTitle: 'صوتك مختوم ومحفوظ',
+  sealedVoteDescription: 'تم تسجيل صوتك بنجاح وبسرية تامة. النتائج تظهر بعد انتهاء الانتخابات.',
   footerLanguage: 'لغة التذييل',
   participationFraction: '{voted} من {eligible} ناخب',
   enterUsername: 'أدخل اسم المستخدم',
