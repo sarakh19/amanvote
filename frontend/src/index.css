@@ -1988,3 +1988,487 @@ html[lang='en'] select {
     transform: translateX(-100%);
   }
 }
+
+/* Login/OTP only: content-sized tracks fit the viewport and can grow for errors or zoom. */
+.premium-auth.auth-fit {
+  --auth-space: clamp(12px, 1.8dvh, 20px);
+  --auth-form-space: clamp(10px, 1.6dvh, 18px);
+  --auth-padding: clamp(20px, 3.6dvh, 40px);
+  box-sizing: border-box;
+  position: relative;
+  isolation: isolate;
+  height: 100dvh;
+  min-height: 0;
+  width: 100%;
+  margin: 0;
+  padding: clamp(20px, 3dvh, 40px) clamp(20px, 3vw, 64px);
+  display: grid;
+  grid-template-columns: minmax(0, 480px) minmax(0, 440px);
+  grid-template-rows: minmax(min-content, 1fr);
+  column-gap: clamp(24px, 5vw, 80px);
+  align-content: safe center;
+  align-items: center;
+  justify-content: center;
+  direction: inherit;
+  overflow: visible;
+  background: #f8f5fe;
+  color: #2b1b4f;
+}
+.auth-fit::before,
+.auth-fit::after {
+  content: none;
+}
+.auth-fit .auth-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.auth-fit .auth-language {
+  position: absolute;
+  inset-block-start: clamp(8px, 2dvh, 20px);
+  inset-inline-end: clamp(12px, 2vw, 28px);
+  z-index: 5;
+}
+.premium-auth.auth-fit .auth-card {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--auth-space);
+  width: 100%;
+  max-width: 440px;
+  min-width: 0;
+  margin: 0;
+  padding: var(--auth-padding);
+  border: 1px solid #ede6fc;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 14px 38px -14px #2b1b4f40;
+  direction: inherit;
+  text-align: center;
+  line-height: 1.5;
+  z-index: 1;
+}
+.auth-fit .auth-card::before {
+  content: none;
+}
+.auth-fit .auth-card :is(h1, p) {
+  margin: 0;
+}
+.auth-fit .auth-intro {
+  margin: 0;
+}
+.auth-fit .auth-intro h1 {
+  position: relative;
+  padding-block-end: 12px;
+  font-size: clamp(24px, 3dvh, 30px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+.auth-fit .auth-intro h1::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: calc(50% - 21px);
+  width: 42px;
+  height: 3px;
+  border-radius: 3px;
+  background: #e9b949;
+}
+.auth-fit .auth-intro p {
+  margin-block-start: 8px;
+  color: #6a5a8c;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.auth-fit .auth-card form {
+  display: grid;
+  gap: var(--auth-form-space);
+  width: 100%;
+  margin: 0;
+  text-align: start;
+}
+.auth-fit .field {
+  gap: 5px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.auth-fit .field > span:first-child {
+  color: #2b1b4f;
+  font-weight: 700;
+  text-transform: none;
+}
+.auth-fit .auth-card input {
+  height: 52px;
+  min-height: 52px;
+  border: 1px solid #ede6fc;
+  border-radius: 12px;
+  background-color: #f8f5fe;
+  background-image: none;
+  padding-block: 10px;
+  padding-inline: 44px 14px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.auth-fit .auth-card input::placeholder {
+  color: #b3a6cf;
+}
+.auth-fit .auth-card input:focus-visible {
+  outline: 3px solid #c3b1f5;
+  outline-offset: 2px;
+}
+.auth-fit .auth-input-icon {
+  position: relative;
+  min-width: 0;
+}
+.auth-fit .auth-input-icon > svg {
+  position: absolute;
+  inset-inline-start: 14px;
+  inset-block-end: 16px;
+  color: #8a64e0;
+  pointer-events: none;
+  z-index: 1;
+}
+html[lang] .auth-fit .password input {
+  padding-inline: 44px 48px;
+  background-image: none;
+}
+html[lang] .auth-fit input[name='username'] {
+  padding-inline: 44px 14px;
+  background-image: none;
+}
+.auth-fit .password button {
+  border-radius: 10px;
+  color: #8a64e0;
+}
+.auth-fit .auth-card .button-primary {
+  min-height: 56px;
+  margin: 0;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: #6a3fd1;
+  color: #fff;
+  font-size: 18px;
+  line-height: 1.5;
+  box-shadow: none;
+}
+.auth-fit .auth-card .button-primary:hover:not(:disabled) {
+  background: #2b1b4f;
+}
+.auth-fit .auth-card .button-primary:disabled {
+  background: #c3b1f5;
+  color: #2b1b4f;
+}
+.auth-fit .auth-form-links,
+.auth-fit .auth-otp-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+  font-size: 13px;
+}
+.auth-fit .auth-help {
+  flex: 1;
+  min-width: 0;
+  text-align: start;
+  color: #6a3fd1;
+}
+.auth-fit .auth-help summary {
+  cursor: pointer;
+  width: fit-content;
+  list-style: none;
+  border-radius: 4px;
+}
+.auth-fit .auth-help summary::-webkit-details-marker {
+  display: none;
+}
+.auth-fit .auth-help p {
+  margin-block-start: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #6a5a8c;
+}
+.auth-fit .auth-help[open] {
+  flex-basis: 100%;
+}
+.auth-fit .auth-card .text-button {
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: #6a3fd1;
+  background: transparent;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.auth-fit .auth-card-footer {
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 2vw, 10px);
+  width: 100%;
+  color: #b3a6cf;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.auth-fit .auth-card-footer::before,
+.auth-fit .auth-card-footer::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #ede6fc;
+}
+.auth-fit .auth-card-footer span {
+  white-space: nowrap;
+}
+.auth-fit .auth-visual {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.4dvh, 16px);
+  min-width: 0;
+  width: 100%;
+  align-self: center;
+  justify-self: center;
+}
+.auth-fit .auth-visual .amanvote-logo[data-size] {
+  --amanvote-icon: clamp(40px, 6dvh, 56px);
+  --amanvote-type: clamp(26px, 3.6dvh, 34px);
+}
+.auth-fit .auth-visual-slogan {
+  margin: 0;
+  font-size: clamp(14px, 1.9dvh, 18px);
+  line-height: 1.5;
+  color: #6a5a8c;
+  text-align: center;
+}
+.auth-fit .auth-ballot {
+  display: block;
+  width: min(100%, 480px, 64dvh);
+  height: auto;
+  flex-shrink: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.auth-fit .auth-ballot-paper {
+  animation: auth-fit-paper 3s ease-in-out infinite;
+}
+.auth-fit .auth-ballot-ring {
+  transform-origin: 150px 176px;
+  animation: auth-fit-spin 18s linear infinite;
+}
+.auth-fit .auth-ballot-glow {
+  transform-origin: 150px 172px;
+  animation: auth-fit-glow 3s ease-in-out infinite;
+}
+.auth-fit .auth-f1 {
+  animation: auth-fit-float 3.2s ease-in-out infinite;
+}
+.auth-fit .auth-f2 {
+  animation: auth-fit-float 3.8s ease-in-out 0.6s infinite;
+}
+.auth-fit .auth-f3 {
+  animation: auth-fit-float 3.5s ease-in-out 1.1s infinite;
+}
+.auth-fit .notice {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.auth-fit .notice > svg {
+  flex-shrink: 0;
+}
+.auth-fit .auth-card form > p {
+  color: #6a5a8c;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.auth-fit .field:has(.otp) {
+  container-type: inline-size;
+}
+.auth-fit .auth-card input.otp {
+  --otp-step: calc(100cqi / 6);
+  padding: 0;
+  padding-left: calc((var(--otp-step) - 1ch) / 2);
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 64' preserveAspectRatio='none'%3E%3Cg fill='%23F8F5FE' stroke='%23EDE6FC'%3E%3Crect x='1' y='1' width='49' height='61' rx='10'/%3E%3Crect x='61' y='1' width='49' height='61' rx='10'/%3E%3Crect x='121' y='1' width='49' height='61' rx='10'/%3E%3Crect x='181' y='1' width='49' height='61' rx='10'/%3E%3Crect x='241' y='1' width='49' height='61' rx='10'/%3E%3Crect x='301' y='1' width='49' height='61' rx='10'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  font-family: ui-monospace, monospace;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: calc(var(--otp-step) - 1ch);
+  line-height: 1;
+  text-align: left;
+  direction: ltr;
+  caret-color: #6a3fd1;
+}
+.auth-fit .auth-card input.otp:focus-visible {
+  outline-color: #e9b949;
+  border-radius: 10px;
+}
+@keyframes auth-fit-paper {
+  0%,
+  100% {
+    transform: translateY(-18px);
+  }
+  50% {
+    transform: translateY(56px);
+  }
+}
+@keyframes auth-fit-spin {
+  to {
+    stroke-dashoffset: -470;
+  }
+}
+@keyframes auth-fit-glow {
+  0%,
+  100% {
+    opacity: 0.18;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.38;
+    transform: scale(1.06);
+  }
+}
+@keyframes auth-fit-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@media (max-height: 760px) and (min-width: 901px) {
+  .premium-auth.auth-fit {
+    --auth-space: 14px;
+    --auth-form-space: 12px;
+    --auth-padding: clamp(20px, 3.5dvh, 28px);
+  }
+  .auth-fit .auth-ballot {
+    width: min(100%, 430px, 58dvh);
+  }
+}
+@media (max-width: 900px) {
+  .premium-auth.auth-fit {
+    --auth-space: clamp(12px, 1.6dvh, 16px);
+    --auth-form-space: clamp(10px, 1.4dvh, 14px);
+    --auth-padding: clamp(16px, 2dvh, 24px);
+    padding: clamp(12px, 1.8dvh, 20px) 16px;
+    grid-template-columns: minmax(0, 440px);
+    grid-template-rows: auto auto;
+    gap: clamp(8px, 1.2dvh, 14px);
+    align-content: safe center;
+  }
+  .premium-auth.auth-fit .auth-card {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .auth-fit .auth-visual {
+    grid-column: 1;
+    grid-row: 1;
+    gap: 4px;
+  }
+  .auth-fit .auth-visual-brand {
+    align-self: flex-start;
+    margin-inline-start: 8px;
+    margin-inline-end: 100px;
+  }
+  .auth-fit .auth-visual .amanvote-logo[data-size] {
+    --amanvote-icon: clamp(36px, 5dvh, 48px);
+    --amanvote-type: clamp(22px, 3dvh, 28px);
+  }
+  .auth-fit .auth-visual-slogan {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .auth-fit .auth-ballot {
+    width: clamp(160px, calc((100dvh - 600px) * 1.1), 220px);
+    max-width: 100%;
+  }
+  .auth-fit.auth-otp .auth-ballot {
+    width: clamp(140px, calc((100dvh - 650px) * 0.9), 180px);
+  }
+  .auth-fit .auth-intro h1 {
+    font-size: clamp(22px, 2.8dvh, 26px);
+    padding-block-end: 10px;
+  }
+  .auth-fit .auth-intro p {
+    font-size: 12px;
+    line-height: 1.5;
+    margin-block-start: 6px;
+  }
+  .auth-fit .field {
+    gap: 4px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .auth-fit .auth-card .text-button,
+  .auth-fit .auth-help {
+    font-size: 12px;
+  }
+  .auth-fit .auth-otp-actions {
+    gap: 4px 8px;
+  }
+  .auth-fit .auth-otp-actions > :is(button, a) {
+    min-height: 44px;
+  }
+  .auth-fit .auth-form-links :is(summary, a) {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+@media (max-width: 360px), (max-height: 580px) and (max-width: 900px) {
+  .premium-auth.auth-fit {
+    padding-block: 12px;
+    align-content: start;
+  }
+  .auth-fit .auth-visual-brand {
+    margin-inline-start: 0;
+  }
+  .auth-fit .auth-visual .amanvote-logo[data-size] {
+    --amanvote-icon: 32px;
+    --amanvote-type: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-fit
+    :is(.auth-ballot-paper, .auth-ballot-ring, .auth-ballot-glow, .auth-f1, .auth-f2, .auth-f3) {
+    animation: none;
+  }
+  .auth-fit .auth-ballot-paper {
+    transform: translateY(0);
+  }
+}
+@media (max-width: 360px) {
+  .auth-fit .auth-visual {
+    padding-block-start: 48px;
+  }
+  .auth-fit .auth-visual-brand {
+    margin-inline: 0;
+    align-self: center;
+  }
+}

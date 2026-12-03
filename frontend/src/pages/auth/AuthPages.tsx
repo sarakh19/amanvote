@@ -1,8 +1,11 @@
+import { useI18n } from '../../i18n/I18nContext';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, LockKeyhole } from 'lucide-react';
+import { ArrowRight, LockKeyhole, UserRound } from 'lucide-react';
 import { Brand, Field, Notice, PasswordInput } from '../../components/common/UI';
-import { AmanVoteLogo } from '../../components/AmanVoteLogo';
+import { AuthBackdrop, LoginScene } from '../../components/LoginScene';
+import { LanguageSwitch } from '../../components/LanguageSwitch';
+import { formatNumber } from '../../i18n/I18nContext';
 import { Button } from '../../components/common/Button';
 import { home, useAuth } from '../../hooks/useAuth';
 import { demoMode, message, PlatformError, request } from '../../services/platform';
@@ -10,7 +13,32 @@ import type { AuthTokenData, LoginData, OtpChallengeData } from '../../types/api
 
 // Challenges live only in memory. Reloading requires a fresh password login.
 let challenge: (OtpChallengeData & { issuedAt: number }) | null = null;
+
+function AuthIllustration() {
+  const { t } = useI18n();
+  return (
+    <div className="auth-visual">
+      <div className="auth-visual-brand">
+        <Brand size="lg" />
+      </div>
+      <p className="auth-visual-slogan">{t('yourVoteIsATrustYourPrivacy')}</p>
+      <LoginScene />
+    </div>
+  );
+}
+
+function AuthFooter() {
+  return (
+    <footer className="auth-card-footer">
+      <span dir="ltr" lang="en">
+        AmanVote © 2026
+      </span>
+    </footer>
+  );
+}
+
 export function LoginPage() {
+  const { t, dir } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const auth = useAuth();
@@ -32,7 +60,7 @@ export function LoginPage() {
         challenge = { ...result, issuedAt: Date.now() };
         navigate('/verify-otp');
       } else if (result.user.role === 'VOTER') {
-        setError('يلزم التحقق برمز الرسالة قبل الدخول.');
+        setError(t('verificationBySMSCodeIsRequiredBefore'));
       } else {
         auth.login(result);
         navigate(home(result.user.role));
@@ -44,51 +72,61 @@ export function LoginPage() {
     }
   }
   return (
-    <main className="auth-scene">
+    <main className="auth-scene premium-auth auth-fit auth-login" dir={dir}>
+      <AuthBackdrop />
+      <div className="auth-language">
+        <LanguageSwitch />
+      </div>
       <div className="auth-card">
-        <Brand size="lg" />
         {auth.sessionMessage && <Notice error>{auth.sessionMessage}</Notice>}
         <div className="auth-intro">
-          <span className="eyebrow">أهلًا بعودتك</span>
-          <h1>صوتك يبدأ من هنا.</h1>
-          <p>سجّل الدخول إلى منصة أمان فوت</p>
+          <h1>{t('login')}</h1>
         </div>
-        {demoMode && (
-          <Notice>
-            وضع تجريبي: المستخدم admin أو super أو voter، وكلمة المرور DemoPassword123!، ورمز التحقق
-            123456. بيانات اصطناعية فقط.
-          </Notice>
-        )}
+        {demoMode && <Notice>{t('demoModeUsernameAdminSuperOrVoter')}</Notice>}
         <form onSubmit={submit}>
-          <Field
-            label="اسم المستخدم"
-            name="username"
-            autoComplete="username"
-            required
-            maxLength={64}
-          />
-          <PasswordInput name="password" required maxLength={128} autoComplete="current-password" />
+          <div className="auth-input-icon">
+            <UserRound size={20} aria-hidden="true" />
+            <Field
+              label={t('username')}
+              placeholder={t('enterUsername')}
+              name="username"
+              autoComplete="username"
+              required
+              maxLength={64}
+            />
+          </div>
+          <div className="auth-input-icon">
+            <LockKeyhole size={20} aria-hidden="true" />
+            <PasswordInput
+              name="password"
+              placeholder="••••••••"
+              required
+              maxLength={128}
+              autoComplete="current-password"
+            />
+          </div>
+          <div className="auth-form-links">
+            <details className="auth-help">
+              <summary>{t('needHelp')}</summary>
+              <p>{t('needHelpContactYourOrganizationSAdministrator')}</p>
+            </details>
+            <Link className="text-button" to="/">
+              {t('backToHome')}
+            </Link>
+          </div>
           {error && <Notice error>{error}</Notice>}
           <Button type="submit" disabled={busy}>
-            {busy ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول'}
+            {busy ? t('loggingIn') : t('login')}
           </Button>
         </form>
-        <p className="help">تحتاج مساعدة؟ تواصل مع مسؤول مؤسستك للحصول على بيانات الدخول.</p>
-        <Link className="text-button" to="/">
-          العودة للرئيسية
-        </Link>
+        <AuthFooter />
       </div>
-      <div className="amanvote-auth-scene">
-        <AmanVoteLogo size="lg" />
-      </div>
-      <div className="auth-caption">
-        <LockKeyhole />
-        <span>صوتك أمانة، وخصوصيتك حق.</span>
-      </div>
+      <AuthIllustration />
     </main>
   );
 }
 export function OtpPage() {
+  const { t, dir } = useI18n();
   const [current, setCurrent] = useState(challenge);
   const [code, setCode] = useState('');
   const [now, setNow] = useState(Date.now());
@@ -104,12 +142,17 @@ export function OtpPage() {
   }, []);
   if (!current)
     return (
-      <main className="auth-scene">
-        <div className="auth-card">
-          <Brand size="lg" />
-          <Notice>ابدأ بتسجيل الدخول للحصول على رمز تحقق جديد.</Notice>
-          <Link to="/login">تسجيل الدخول</Link>
+      <main className="auth-scene premium-auth auth-fit auth-otp" dir={dir}>
+        <AuthBackdrop />
+        <div className="auth-language">
+          <LanguageSwitch />
         </div>
+        <div className="auth-card">
+          <Notice>{t('startByLoggingInToReceiveA')}</Notice>
+          <Link to="/login">{t('login')}</Link>
+          <AuthFooter />
+        </div>
+        <AuthIllustration />
       </main>
     );
   const remaining = Math.max(
@@ -160,14 +203,15 @@ export function OtpPage() {
     }
   }
   return (
-    <main className="auth-scene">
+    <main className="auth-scene premium-auth auth-fit auth-otp" dir={dir}>
+      <AuthBackdrop />
+      <div className="auth-language">
+        <LanguageSwitch />
+      </div>
       <div className="auth-card">
-        <Brand size="lg" />
         <div className="auth-intro">
-          <h1>تحقق من هاتفك</h1>
-          <p>
-            أدخل رمز التحقق المرسل إلى <bdi>{current.maskedPhone}</bdi>
-          </p>
+          <h1>{t('verifyYourPhone')}</h1>
+          <p>{t('otpDestination', { phone: `\u2066${current.maskedPhone}\u2069` })}</p>
         </div>
         <form
           onSubmit={(event) => {
@@ -176,7 +220,7 @@ export function OtpPage() {
           }}
         >
           <Field
-            label="رمز التحقق المكون من ٦ أرقام"
+            label={t('step6DigitVerificationCode')}
             className="otp"
             value={code}
             onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
@@ -187,34 +231,32 @@ export function OtpPage() {
             dir="ltr"
           />
           <p>
-            صلاحية الرمز:{' '}
-            <bdi>
-              {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
-            </bdi>{' '}
-            · المحاولات المتبقية: {current.attemptsRemaining}
+            {t('otpTiming', {
+              time: `${formatNumber(Math.floor(remaining / 60))}:${formatNumber(remaining % 60, { minimumIntegerDigits: 2, useGrouping: false })}`,
+              attempts: current.attemptsRemaining,
+            })}
           </p>
-          {remaining === 0 && (
-            <Notice>انتهت المدة المعروضة. اطلب رمزًا جديدًا؛ الخادم يتحقق من الصلاحية.</Notice>
-          )}
+          {remaining === 0 && <Notice>{t('theDisplayedTimeHasExpiredRequestA')}</Notice>}
           {error && <Notice error>{error}</Notice>}
           <Button type="submit" disabled={busy || blocked || remaining === 0 || code.length !== 6}>
-            {busy ? 'جارٍ التحقق…' : 'تحقق وتابع'}
+            {busy ? t('verifying') : t('verifyAndContinue')}
           </Button>
         </form>
-        <button
-          className="text-button"
-          disabled={busy || blocked || cooldown > 0}
-          onClick={() => void act(true)}
-        >
-          {cooldown > 0 ? `إعادة الإرسال بعد ${cooldown} ثانية` : 'إعادة إرسال الرمز'}
-        </button>
-        <Link to="/login" className="text-button">
-          <ArrowRight size={18} /> العودة لتسجيل الدخول
-        </Link>
+        <div className="auth-otp-actions">
+          <button
+            className="text-button"
+            disabled={busy || blocked || cooldown > 0}
+            onClick={() => void act(true)}
+          >
+            {cooldown > 0 ? t('resendIn0Seconds', { 0: cooldown }) : t('resendCode')}
+          </button>
+          <Link to="/login" className="text-button">
+            <ArrowRight size={18} /> {t('backToLogin')}
+          </Link>
+        </div>
+        <AuthFooter />
       </div>
-      <div className="amanvote-auth-scene">
-        <AmanVoteLogo size="lg" />
-      </div>
+      <AuthIllustration />
     </main>
   );
 }
