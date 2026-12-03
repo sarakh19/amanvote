@@ -4,7 +4,7 @@ import { ar } from '../../i18n/ar';
 import { date, useResource } from '../../hooks/resources';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, Plus, ShieldCheck, Users } from 'lucide-react';
+import { Building2, Plus, ShieldCheck, Users, Building, PauseCircle } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import {
   Empty,
@@ -44,14 +44,22 @@ export function SuperOverview() {
         <>
           <div className="stats-grid">
             {[
-              [t('totalOrganizations'), data.organizationCount],
-              [t('activeOrganizations'), data.activeOrganizationCount],
-              [t('suspendedOrganizations'), data.suspendedOrganizationCount],
-              [t('organizationAdministrators'), data.adminCount],
-            ].map(([label, value]) => (
+              { label: t('totalOrganizations'), value: data.organizationCount, Icon: Building2 },
+              {
+                label: t('activeOrganizations'),
+                value: data.activeOrganizationCount,
+                Icon: Building,
+              },
+              {
+                label: t('suspendedOrganizations'),
+                value: data.suspendedOrganizationCount,
+                Icon: PauseCircle,
+              },
+              { label: t('organizationAdministrators'), value: data.adminCount, Icon: Users },
+            ].map(({ label, value, Icon }) => (
               <article className="panel stat-card" key={label}>
                 <span className="icon-tile">
-                  <Building2 size={22} />
+                  <Icon size={22} />
                 </span>
                 <small>{label}</small>
                 <strong>{typeof value === 'number' ? formatNumber(value) : value}</strong>

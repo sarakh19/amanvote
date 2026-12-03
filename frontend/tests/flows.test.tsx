@@ -172,8 +172,18 @@ describe('voting journey', () => {
     fireEvent.click(confirm);
     expect(api.mock.calls.filter(([, url]) => url.endsWith('/vote'))).toHaveLength(1);
     expect(confirm).toBeDisabled();
+    expect(document.querySelector('.vote-celebration')).toBeNull();
     resolveVote({ hasVoted: true });
-    expect(await screen.findByRole('heading', { name: 'تم تسجيل صوتك بنجاح' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'صوتك مختوم ومحفوظ' })).toBeInTheDocument();
+    const scene = document.querySelector('.vs-svg');
+    expect(document.querySelector('.vote-celebration')).not.toHaveTextContent(candidate.fullName);
+    fireEvent.click(screen.getByRole('button', { name: 'تغيير اللغة' }));
+    expect(
+      screen.getByRole('heading', { name: 'Your vote is sealed and secure' }),
+    ).toBeInTheDocument();
+    expect(document.querySelector('.vs-svg')).toBe(scene);
+    expect(api.mock.calls.filter(([, url]) => url.endsWith('/vote'))).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Change language' }));
   });
   it('blocks retries after ambiguous failure until participation can be checked', async () => {
     await openVote();
@@ -184,12 +194,13 @@ describe('voting journey', () => {
       .mockRejectedValueOnce(new Error('Status unavailable'));
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد التصويت' }));
     const check = await screen.findByRole('button', { name: 'التحقق من حالة التصويت' });
+    expect(document.querySelector('.vote-celebration')).toBeNull();
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'تأكيد التصويت' })).toBeDisabled(),
     );
     api.mockResolvedValueOnce({ hasVoted: true });
     fireEvent.click(check);
-    expect(await screen.findByRole('heading', { name: 'تم تسجيل صوتك بنجاح' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'صوتك مختوم ومحفوظ' })).toBeInTheDocument();
     expect(api.mock.calls.filter(([, url]) => url.endsWith('/vote'))).toHaveLength(1);
   });
   it('hides voting for upcoming elections and does not request results', async () => {

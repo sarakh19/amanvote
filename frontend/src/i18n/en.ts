@@ -1,6 +1,24 @@
 import type { ar } from './ar';
 
 export const en: typeof ar = {
+  countdownDays: 'Days',
+  countdownHours: 'Hours',
+  countdownMinutes: 'Minutes',
+  countdownSeconds: 'Seconds',
+  votingEndsIn: 'Voting ends in',
+  votingProgress: 'Voting progress',
+  votingStepChoose: 'Choose',
+  votingStepReview: 'Review',
+  votingStepConfirm: 'Confirm',
+  chooseYourCandidate: 'Choose your candidate',
+  reviewYourChoice: 'Review your choice',
+  candidateDetails: 'Details',
+  noCandidateSelected: 'No candidate selected yet',
+  sealedVoteTitle: 'Your vote is sealed and secure',
+  footerLanguage: 'Footer language',
+  participationFraction: '{voted} of {eligible} voters',
+  sealedVoteDescription:
+    'Your vote has been recorded successfully and privately. Results appear after the election ends.',
   enterUsername: 'Enter your username',
   switchLanguage: 'Change language',
   otherLanguage: 'العربية',

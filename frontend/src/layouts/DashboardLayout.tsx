@@ -1,6 +1,6 @@
 import { useI18n } from '../i18n/I18nContext';
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   Building2,
   ChartNoAxesCombined,
@@ -72,6 +72,7 @@ export function DashboardLayout() {
     };
   }, [open, mobile]);
   const root = user ? home(user.role) : '/login';
+  const { pathname } = useLocation();
   const links =
     user?.role === 'SUPER_ADMIN'
       ? ([
@@ -112,7 +113,7 @@ export function DashboardLayout() {
         aria-label={t('workspaceMenu')}
       >
         <div className="sidebar-brand">
-          <Brand />
+          <Brand variant="light" />
           <button
             className="icon-button mobile-only"
             onClick={() => setOpen(false)}
@@ -138,6 +139,17 @@ export function DashboardLayout() {
           ))}
         </nav>
         <div className="sidebar-bottom">
+          <div className="sidebar-user">
+            <span className="profile-avatar">{user?.fullName[0]}</span>
+            <strong>
+              {user?.fullName} ·{' '}
+              {user?.role === 'VOTER'
+                ? t('voter')
+                : user?.role === 'SUPER_ADMIN'
+                  ? t('platformAdministrator')
+                  : t('organizationAdministrator')}
+            </strong>
+          </div>
           <div className="privacy-note">
             <ShieldCheck size={25} />
             <p>
@@ -154,7 +166,6 @@ export function DashboardLayout() {
       <div className="workspace">
         <header className="topbar">
           <div className="topbar-context">
-            <AmanVoteLogo size="sm" showText={false} />
             <button
               className="icon-button mobile-only"
               onClick={() => setOpen(true)}
@@ -165,7 +176,8 @@ export function DashboardLayout() {
             </button>
             <span>
               {t('workspace')} <ChevronLeft size={14} />{' '}
-              {user?.role === 'SUPER_ADMIN' ? t('platform') : t('organization')}
+              {links.find(([path]) => path === pathname)?.[1] ??
+                (user?.role === 'SUPER_ADMIN' ? t('platform') : t('organization'))}
             </span>
           </div>
           <div className="topbar-actions">

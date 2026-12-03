@@ -10,6 +10,8 @@ import {
   Clock3,
   Download,
   Plus,
+  FileSpreadsheet,
+  Search,
   Send,
   Upload,
   Users,
@@ -24,6 +26,7 @@ import {
   Modal,
   Notice,
   ResourceState,
+  ParticipationRing,
   StatusBadge,
 } from '../../components/common/UI';
 import { message, platformClient, request } from '../../services/platform';
@@ -115,7 +118,7 @@ export function AdminOverview() {
               [Users, t('eligibleVoters'), data.stats.eligibleVoters],
               [CheckCheck, t('haveVoted'), data.stats.votedCount],
               [Clock3, t('haveNotVotedYet'), data.stats.notVotedCount],
-              [BarChart3, t('participationRate'), `${formatNumber(data.stats.participationRate)}%`],
+              [BarChart3, t('candidateCount'), data.stats.candidateCount],
             ].map(([Icon, label, value], index) => {
               const Symbol = Icon as typeof Users;
               return (
@@ -137,23 +140,19 @@ export function AdminOverview() {
                 <span className="muted">{t('aggregateParticipation')}</span>
               </div>
               <div className="participation-body">
-                <div
-                  className="donut"
-                  style={{
-                    background: `conic-gradient(#6A3FD1 ${data.stats.participationRate}%, #EDE6FC 0)`,
-                  }}
-                  role="img"
-                  aria-label={t('participationRate0', { 0: data.stats.participationRate })}
-                >
-                  <div>
-                    <strong>{formatNumber(data.stats.participationRate)}%</strong>
-                    <small>{t('participationRate')}</small>
-                  </div>
-                </div>
+                <ParticipationRing rate={data.stats.participationRate} />
                 <div className="legend">
                   <p>
                     <i /> {t('voted')} <strong>{formatNumber(data.stats.votedCount)}</strong>
                   </p>
+                  <p className="participation-total">
+                    {t('participationFraction', {
+                      voted: data.stats.votedCount,
+                      eligible: data.stats.eligibleVoters,
+                    })}
+                  </p>
+                  {data.election && <StatusBadge status={data.election.status} />}
+                  {data.election?.status === 'ACTIVE' && <Countdown until={data.election.endAt} />}
                   <p>
                     <i className="light" /> {t('notVoted')}{' '}
                     <strong>{formatNumber(data.stats.notVotedCount)}</strong>
@@ -701,66 +700,103 @@ export function VotersAdminPage() {
       </div>
       <ResourceState {...elections} />
       <ElectionSelect state={elections} />
-      <div className="toolbar voter-tools">
-        <div>
-          <Button
-            disabled={!id || elections.selected?.status !== 'UPCOMING' || importing}
-            onClick={() => fileRef.current?.click()}
-          >
-            <Upload size={19} /> {t('importExcel')}
-          </Button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".xlsx"
-            className="sr-only"
-            aria-label={t('voterFile')}
-            onChange={(event) => void upload(event.target.files?.[0])}
-          />
-          <Button
-            variant="outline"
-            disabled={!id || busy}
-            onClick={() =>
-              setAction({
-                name: t('sendNewLoginCredentialsToAllVoters'),
-                run: async () => {
-                  const result = await request<SendCredentialsResult>(
-                    'post',
-                    `/admin/elections/${id}/voters/send-credentials`,
-                    {},
-                  );
-                  setDelivery(result);
-                  setNotice(
-                    t('sent0Messages1CouldNotBe', { 0: result.sentCount, 1: result.failedCount }),
-                  );
-                },
-              })
-            }
-          >
-            <Send size={18} /> {t('sendLoginCredentials')}
-          </Button>
-        </div>
-        <label className="field export-select">
-          <span>
-            <Download size={17} /> {t('exportExcel')}
-          </span>
-          <select
-            disabled={!id || busy}
-            value=""
-            onChange={(event) => {
-              if (event.target.value) void download(event.target.value);
-            }}
-          >
-            <option value="">{t('chooseAnExportList')}</option>
-            <option value="all">{t('allVoters')}</option>
-            <option value="voted">{t('votersWhoVoted')}</option>
-            <option value="not-voted">{t('votersWhoHaveNotVoted')}</option>
-          </select>
-        </label>
+      <div className="voter-overview-grid">
+        <section className="panel voter-participation">
+          <div className="panel-heading">
+            <h2>{t('voterParticipation')}</h2>
+            {elections.selected && <StatusBadge status={elections.selected.status} />}
+          </div>
+          <ResourceState {...resource} />
+          {!resource.loading && resource.data && (
+            <div className="participation-body">
+              <ParticipationRing
+                rate={
+                  resource.data?.voters.length
+                    ? Math.round(
+                        (resource.data.voters.filter((v) => v.hasVoted).length /
+                          resource.data.voters.length) *
+                          100,
+                      )
+                    : 0
+                }
+              />
+              <div className="legend">
+                <p>
+                  <i />
+                  {t('voted')}
+                  <strong>
+                    {formatNumber(resource.data?.voters.filter((v) => v.hasVoted).length ?? 0)}
+                  </strong>
+                </p>
+                <p>
+                  <i className="light" />
+                  {t('notVoted')}
+                  <strong>
+                    {formatNumber(resource.data?.voters.filter((v) => !v.hasVoted).length ?? 0)}
+                  </strong>
+                </p>
+                {elections.selected?.status === 'ACTIVE' && (
+                  <Countdown until={elections.selected.endAt} />
+                )}
+                <p className="muted">{t('aggregateParticipation')}</p>
+              </div>
+            </div>
+          )}
+        </section>
+        <section className="panel voter-import-card">
+          <h2>
+            <FileSpreadsheet size={22} />
+            {t('importExcel')}
+          </h2>
+          <div className="toolbar voter-tools">
+            <div>
+              <Button
+                className="excel-upload"
+                disabled={!id || elections.selected?.status !== 'UPCOMING' || importing}
+                onClick={() => fileRef.current?.click()}
+              >
+                <Upload size={30} /> {t('importExcel')}
+              </Button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".xlsx"
+                className="sr-only"
+                aria-label={t('voterFile')}
+                onChange={(event) => void upload(event.target.files?.[0])}
+              />
+              <Button
+                variant="outline"
+                disabled={!id || busy}
+                onClick={() =>
+                  setAction({
+                    name: t('sendNewLoginCredentialsToAllVoters'),
+                    run: async () => {
+                      const result = await request<SendCredentialsResult>(
+                        'post',
+                        `/admin/elections/${id}/voters/send-credentials`,
+                        {},
+                      );
+                      setDelivery(result);
+                      setNotice(
+                        t('sent0Messages1CouldNotBe', {
+                          0: result.sentCount,
+                          1: result.failedCount,
+                        }),
+                      );
+                    },
+                  })
+                }
+              >
+                <Send size={18} /> {t('sendLoginCredentials')}
+              </Button>
+            </div>
+          </div>
+          <p className="muted">
+            {t('importColumns', { columns: 'national_id, full_name, phone_number' })}
+          </p>
+        </section>
       </div>
-      <p className="muted">
-        {t('importColumns', { columns: 'national_id, full_name, phone_number' })}
-      </p>
       {importing && (
         <Notice>
           <label>
@@ -782,19 +818,40 @@ export function VotersAdminPage() {
       )}
       {notice && <Notice>{notice}</Notice>}
       {error && <Notice error>{error}</Notice>}
-      <div className="toolbar">
-        <Field
-          label={t('searchByName')}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={t('searchForAVoter')}
-        />
+      <div className="toolbar voter-table-toolbar">
+        <h2>{t('manageVoters')}</h2>
+        <div className="search-with-icon">
+          <Search size={18} aria-hidden="true" />
+          <Field
+            label={t('searchByName')}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={t('searchForAVoter')}
+          />
+        </div>
         <label className="field">
           {t('participation')}
           <select value={filter} onChange={(event) => setFilter(event.target.value)}>
             <option value="all">{t('allVoters')}</option>
             <option value="voted">{t('voted')}</option>
             <option value="not-voted">{t('notVoted')}</option>
+          </select>
+        </label>
+        <label className="field export-select">
+          <span>
+            <Download size={17} /> {t('exportExcel')}
+          </span>
+          <select
+            disabled={!id || busy}
+            value=""
+            onChange={(event) => {
+              if (event.target.value) void download(event.target.value);
+            }}
+          >
+            <option value="">{t('chooseAnExportList')}</option>
+            <option value="all">{t('allVoters')}</option>
+            <option value="voted">{t('votersWhoVoted')}</option>
+            <option value="not-voted">{t('votersWhoHaveNotVoted')}</option>
           </select>
         </label>
       </div>
@@ -829,7 +886,9 @@ export function VotersAdminPage() {
                   <bdi>{mask(voter.phoneNumber)}</bdi>
                 </td>
                 <td>
-                  <span className="badge">{voter.hasVoted ? t('hasVoted') : t('hasNotVoted')}</span>
+                  <span className={`badge ${voter.hasVoted ? 'voted' : 'not-voted'}`}>
+                    {voter.hasVoted ? t('hasVoted') : t('hasNotVoted')}
+                  </span>
                 </td>
                 <td>
                   {delivery
@@ -841,6 +900,7 @@ export function VotersAdminPage() {
                 <td>
                   <button
                     className="text-button"
+                    title={t('reset')}
                     disabled={busy}
                     onClick={() =>
                       setAction({

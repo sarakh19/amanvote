@@ -148,6 +148,40 @@ export function Countdown({ until }: { until: string }) {
     </span>
   );
 }
+/** Authorized aggregate data only; never renders individual choices. */
+export function ParticipationRing({ rate }: { rate: number }) {
+  const { t } = useI18n();
+  const progress = Math.min(100, Math.max(0, rate));
+  return (
+    <div
+      className="participation-ring"
+      role="img"
+      aria-label={t('participationRate0', { 0: rate })}
+    >
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="84" fill="none" stroke="#EDE6FC" strokeWidth="13" />
+        <circle
+          className="participation-arc"
+          cx="100"
+          cy="100"
+          r="84"
+          fill="none"
+          stroke="#E9B949"
+          strokeWidth="13"
+          strokeLinecap="round"
+          pathLength="100"
+          strokeDasharray="100"
+          strokeDashoffset={100 - progress}
+          transform="rotate(-90 100 100)"
+        />
+      </svg>
+      <div>
+        <strong>{formatNumber(rate)}%</strong>
+        <small>{t('participationRate')}</small>
+      </div>
+    </div>
+  );
+}
 export function Modal({
   title,
   children,
