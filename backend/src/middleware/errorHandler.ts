@@ -19,6 +19,10 @@ export function errorHandler(
   if (res.headersSent) return;
 
   if (err instanceof AppError) {
+    const retryAfter = err.details?.retryAfterSeconds;
+    if (err.status === 429 && typeof retryAfter === 'number') {
+      res.set('Retry-After', String(retryAfter));
+    }
     sendError(res, err.status, err.code, err.message, err.details);
     return;
   }

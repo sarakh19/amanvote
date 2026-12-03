@@ -1,8 +1,9 @@
-import { loadEnv } from './config/env.js';
+import { getEnv } from './config/env.js';
 import { disconnectPrisma } from './config/prisma.js';
 import { createApp } from './app.js';
 
-const env = loadEnv();
+// Fail fast on invalid configuration; services reuse this same validated object.
+const env = getEnv();
 const app = createApp(env);
 
 const server = app.listen(env.PORT, '0.0.0.0', () => {
