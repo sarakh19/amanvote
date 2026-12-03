@@ -1,9 +1,9 @@
 import { formatNumber } from '../../i18n/I18nContext';
 import { useI18n } from '../../i18n/I18nContext';
 import { date, useResource } from '../../hooks/resources';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Check, ShieldCheck, Vote } from 'lucide-react';
+import { ArrowLeft, Check, ShieldCheck, Vote, LoaderCircle, AlertTriangle } from 'lucide-react';
 import { VoteSuccess } from '../../components/VoteSuccess';
 import { Button } from '../../components/common/Button';
 import {
@@ -18,6 +18,56 @@ import { useAuth } from '../../hooks/useAuth';
 import { message, PlatformError, request } from '../../services/platform';
 import type { Candidate, Election, ElectionResults, VoteStatus } from '../../types/api';
 
+function VoterCountdown({ until }: { until: string }) {
+  const { t } = useI18n();
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const seconds = Math.max(0, Math.floor((Date.parse(until) - now) / 1000));
+  const units = [
+    { label: 'countdownDays', value: Math.floor(seconds / 86400) },
+    { label: 'countdownHours', value: Math.floor(seconds / 3600) % 24 },
+    { label: 'countdownMinutes', value: Math.floor(seconds / 60) % 60 },
+    { label: 'countdownSeconds', value: seconds % 60 },
+  ] as const;
+  return (
+    <div className="voter-clock" aria-label={t('votingEndsIn')}>
+      {units.map((unit) => (
+        <div key={unit.label}>
+          <strong>
+            {formatNumber(unit.value, { minimumIntegerDigits: 2, useGrouping: false })}
+          </strong>
+          <span>{t(unit.label)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function VotingSteps({ step }: { step: 0 | 1 | 2 }) {
+  const { t } = useI18n();
+  return (
+    <ol className="voter-steps" aria-label={t('votingProgress')}>
+      {(['votingStepChoose', 'votingStepReview', 'votingStepConfirm'] as const).map(
+        (label, index) => (
+          <li
+            key={label}
+            className={index < step ? 'complete' : index === step ? 'current' : ''}
+            aria-current={index === step ? 'step' : undefined}
+          >
+            <span>
+              {index < step ? <Check size={15} aria-hidden="true" /> : formatNumber(index + 1)}
+            </span>
+            {t(label)}
+          </li>
+        ),
+      )}
+    </ol>
+  );
+}
+
 export function VoterHome() {
   const { t } = useI18n();
   const { user } = useAuth();
@@ -25,7 +75,7 @@ export function VoterHome() {
     request<{ elections: Election[] }>('get', '/elections/current'),
   );
   return (
-    <>
+    <div className="voter-home">
       <div className="page-heading">
         <div>
           <span className="eyebrow">{t('voterWorkspace')}</span>
@@ -38,12 +88,12 @@ export function VoterHome() {
       {resource.data?.elections.length === 0 && (
         <Empty>{t('noElectionsAreCurrentlyAvailableForYour')}</Empty>
       )}
-      <div className="election-grid">
+      <div className="election-grid voter-election-grid">
         {resource.data?.elections.map((election) => (
           <ElectionCard key={election.id} election={election} />
         ))}
       </div>
-    </>
+    </div>
   );
 }
 function ElectionCard({ election }: { election: Election }) {
@@ -53,17 +103,25 @@ function ElectionCard({ election }: { election: Election }) {
     [election.id],
   );
   return (
-    <article className="panel election-card">
-      <div className="row-between">
+    <article className="panel election-card" data-status={election.status}>
+      <div className="row-between voter-election-top">
         <span className="icon-tile">
           <Vote />
         </span>
         <StatusBadge status={election.status} />
       </div>
       <h2>{election.title}</h2>
-      <p>{t('startsAt', { date: date(election.startAt, election.timezone) })}</p>
-      <p>{t('endsAt', { date: date(election.endAt, election.timezone) })}</p>
-      <small>{election.timezone}</small>
+      {election.status === 'ACTIVE' && !status.data?.hasVoted && (
+        <div className="voter-clock-section">
+          <p>{t('votingEndsIn')}</p>
+          <VoterCountdown until={election.endAt} />
+        </div>
+      )}
+      <div className="voter-election-dates">
+        <p>{t('startsAt', { date: date(election.startAt, election.timezone) })}</p>
+        <p>{t('endsAt', { date: date(election.endAt, election.timezone) })}</p>
+        <small>{election.timezone}</small>
+      </div>
       <div className="election-card-bottom">
         <ResourceState {...status} />
         {status.data?.hasVoted && <Notice>{t('yourParticipationInThisElectionHasBeen')}</Notice>}
@@ -192,13 +250,12 @@ export function VotingPage() {
       </>
     );
   return (
-    <>
-      <div className="page-heading">
+    <div className="voter-flow">
+      <VotingSteps step={pending ? 2 : confirming ? 1 : 0} />
+      <div className="page-heading voter-flow-heading">
         <div>
-          <span className="eyebrow">
-            {confirming ? t('step2Of2ReviewYourSelection') : t('step1Of2ChooseACandidate')}
-          </span>
-          <h1>{election.title}</h1>
+          <span className="eyebrow">{election.title}</span>
+          <h1>{confirming ? t('reviewYourChoice') : t('chooseYourCandidate')}</h1>
           <p>
             {confirming
               ? t('reviewYourSelectionCarefullyBeforeConfirmingYour')
@@ -217,19 +274,29 @@ export function VotingPage() {
         </Notice>
       )}
       {confirming && selected ? (
-        <section className="panel confirmation">
-          <Avatar name={selected.fullName} url={selected.photoUrl} />
-          <span className="eyebrow">{t('selectedCandidate')}</span>
-          <h2>{selected.fullName}</h2>
-          <Notice>{t('onceYourVoteIsConfirmedYouCannot')}</Notice>
+        <section className="panel confirmation" aria-busy={pending}>
+          <div className="voter-review-profile">
+            <Avatar name={selected.fullName} url={selected.photoUrl} />
+            <span className="eyebrow">{t('selectedCandidate')}</span>
+            <h2>{selected.fullName}</h2>
+            <p>{selected.description}</p>
+          </div>
+          <div className="voter-review-warning" role="note">
+            <AlertTriangle size={21} aria-hidden="true" />
+            <p>{t('onceYourVoteIsConfirmedYouCannot')}</p>
+          </div>
           <Button disabled={pending || uncertain} onClick={() => void vote()}>
+            {pending && (
+              <LoaderCircle className="voter-submit-spinner" size={20} aria-hidden="true" />
+            )}
             {pending ? t('confirmingYourVote') : t('confirmVote')}
           </Button>
           <button
-            className="text-button"
+            className="text-button voter-change-selection"
             disabled={pending || uncertain}
             onClick={() => setConfirming(false)}
           >
+            <ArrowLeft size={18} aria-hidden="true" />
             {t('goBackAndChangeSelection')}
           </button>
         </section>
@@ -241,10 +308,20 @@ export function VotingPage() {
                 className={`panel candidate-card ${selected?.id === candidate.id ? 'selected' : ''}`}
                 key={candidate.id}
               >
+                {selected?.id === candidate.id && (
+                  <span className="voter-selected-check" aria-hidden="true">
+                    <Check size={16} />
+                  </span>
+                )}
                 <Avatar name={candidate.fullName} url={candidate.photoUrl} />
                 <h2>{candidate.fullName}</h2>
-                <p>{candidate.description}</p>
+                <p className="voter-candidate-preview">{candidate.description}</p>
+                <details className="voter-candidate-details">
+                  <summary>{t('candidateDetails')}</summary>
+                  <p>{candidate.description}</p>
+                </details>
                 <Button
+                  className="voter-candidate-select"
                   variant="outline"
                   aria-pressed={selected?.id === candidate.id}
                   onClick={() => setSelected(candidate)}
@@ -262,16 +339,26 @@ export function VotingPage() {
           </div>
           {candidates.length === 0 && <Empty>{t('noCandidatesHaveBeenAddedToThis')}</Empty>}
           <div className="vote-action">
-            <span>
-              <ShieldCheck size={20} /> {t('yourChoiceStaysPrivate')}
-            </span>
+            <div className="voter-action-choice">
+              <small>{selected ? t('selectedCandidate') : t('selectOneCandidate')}</small>
+              <strong>{selected?.fullName ?? t('noCandidateSelected')}</strong>
+              <span>
+                <ShieldCheck size={15} aria-hidden="true" />
+                {t('yourChoiceStaysPrivate')}
+              </span>
+            </div>
             <Button disabled={!selected} onClick={() => setConfirming(true)}>
               {t('continueToReviewSelection')}
+              <ArrowLeft size={18} className="voter-forward-arrow" aria-hidden="true" />
             </Button>
           </div>
+          <Link className="voter-back-link" to="/voter">
+            <ArrowLeft size={17} aria-hidden="true" />
+            {t('backToMyElections')}
+          </Link>
         </>
       )}
-    </>
+    </div>
   );
 }
 export function ResultsPage({ adminId }: { adminId?: string }) {
