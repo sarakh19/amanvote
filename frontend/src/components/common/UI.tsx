@@ -4,10 +4,10 @@ import { Link } from 'react-router-dom';
 
 export function Brand() {
   return (
-    <Link className="brand" to="/" aria-label="AmanVote الرئيسية">
+    <Link className="brand" to="/" aria-label="Aman Vote الرئيسية" dir="ltr">
       <ShieldCheck size={34} />
       <span lang="en">
-        Aman<span>Vote</span>
+        man <span>Vote</span>
         <small>صوتك أمانة</small>
       </span>
     </Link>

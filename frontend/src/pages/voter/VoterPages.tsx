@@ -330,7 +330,10 @@ export function ResultsPage({ adminId }: { adminId?: string }) {
                 {[...data.candidates]
                   .sort((a, b) => b.voteCount - a.voteCount)
                   .map((candidate) => (
-                    <div className="result-row" key={candidate.id}>
+                    <div
+                      className={`result-row ${candidate.voteCount === max ? 'winner' : ''}`}
+                      key={candidate.id}
+                    >
                       <div className="row-between">
                         <strong>{candidate.fullName}</strong>
                         <span>

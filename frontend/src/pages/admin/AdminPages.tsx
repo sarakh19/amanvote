@@ -136,7 +136,7 @@ export function AdminOverview() {
                 <div
                   className="donut"
                   style={{
-                    background: `conic-gradient(#367A60 ${data.stats.participationRate}%, #edf0ec 0)`,
+                    background: `conic-gradient(#6A3FD1 ${data.stats.participationRate}%, #EDE6FC 0)`,
                   }}
                   role="img"
                   aria-label={`نسبة المشاركة ${data.stats.participationRate}%`}

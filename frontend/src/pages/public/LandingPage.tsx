@@ -115,7 +115,7 @@ export function LandingPage() {
       <footer className="public-footer">
         <Brand />
         <span>إدارة انتخابات المؤسسات</span>
-        <span>AmanVote © {new Date().getFullYear()}</span>
+        <span>Aman Vote © {new Date().getFullYear()}</span>
       </footer>
     </div>
   );

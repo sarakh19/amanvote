@@ -196,7 +196,7 @@ export function DashboardLayout() {
           <Outlet />
         </main>
         <footer className="workspace-footer">
-          <span>AmanVote © {new Date().getFullYear()}</span>
+          <span>Aman Vote © {new Date().getFullYear()}</span>
           <span>
             <ShieldCheck size={15} /> صوتك أمانة، وخصوصيتك حق.
           </span>
